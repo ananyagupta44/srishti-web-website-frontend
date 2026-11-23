@@ -1,0 +1,125 @@
+"use client";
+import { useEffect, useState } from "react";
+import { CalendarDays, CircleCheck, CircleHelp, ClipboardCheck, Phone, Send, Stethoscope, type LucideIcon } from "lucide-react";
+import { Field, Icons } from "@/components/AuthShell";
+import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import type { Dept } from "@/lib/data";
+
+const TYPES: { id: string; label: string; icon: LucideIcon; hint: string }[] = [
+  { id: "TREATMENT", label: "Treatment enquiry", icon: Stethoscope, hint: "Tell us about the treatment you are considering." },
+  { id: "SECOND_OPINION", label: "Second opinion", icon: ClipboardCheck, hint: "Describe your diagnosis and what you would like reviewed." },
+  { id: "APPOINTMENT", label: "Plan an appointment", icon: CalendarDays, hint: "Which doctor or speciality, and when you hope to visit." },
+  { id: "GENERAL", label: "General question", icon: CircleHelp, hint: "Ask us anything about the hospital." },
+  { id: "CONTACT", label: "Please contact me", icon: Phone, hint: "Tell us the best time and what it is about." },
+];
+const COUNTRIES = ["India", "Afghanistan", "Bahrain", "Bangladesh", "Bhutan", "Canada", "Ethiopia", "Iraq", "Kenya", "Kuwait", "Maldives", "Nepal", "Nigeria", "Oman", "Qatar", "Saudi Arabia", "Somalia", "Sri Lanka", "Sudan", "Tanzania", "Uganda", "United Arab Emirates", "United Kingdom", "United States", "Yemen", "Zambia"];
+// The API reports errors under its own field names. Map them to this form's.
+const FIELD_MAP: Record<string, string> = { patientName: "name", patientEmail: "email", patientPhone: "phone", country: "country", message: "message", preferredDate: "date", treatmentInterest: "interest" };
+
+export default function EnquiryForm({ departments, minDate }: { departments: Dept[]; minDate: string }) {
+  const { user } = useAuth();
+  const [f, setF] = useState({ kind: "TREATMENT", name: "", email: "", phone: "", country: "", interest: "", date: "", message: "" });
+  const [hp, setHp] = useState(""); // honeypot: real people never fill this
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<{ id?: number | string } | null>(null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF(p => ({ ...p, [k]: e.target.value }));
+
+  useEffect(() => {
+    if (!user) return;
+    setF(p => ({ ...p, name: p.name || user.name, email: p.email || user.email, phone: p.phone || (user.phone ?? "") }));
+  }, [user]);
+
+  const type = TYPES.find(t => t.id === f.kind)!;
+  const showInterest = ["TREATMENT", "SECOND_OPINION", "APPOINTMENT"].includes(f.kind);
+  const showDate = f.kind !== "GENERAL";
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (hp) { setSent({}); return; }
+    const v: Record<string, string> = {};
+    if (f.name.trim().length < 2) v.name = "Enter your full name.";
+    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) v.email = "Enter a valid email address.";
+    if (f.phone.trim() && !/^\+?[0-9]{10,15}$/.test(f.phone.replace(/[\s-]/g, ""))) v.phone = "Enter a valid number with your country code.";
+    if (f.country.trim().length < 2) v.country = "Tell us which country you are in.";
+    if (f.message.trim().length < 10) v.message = "Please write a short message (at least 10 characters).";
+    setErrs(v);
+    if (Object.keys(v).length) return;
+
+    setBusy(true);
+    try {
+      const res = await api<{ id?: number } | null>("/enquiries", { method: "POST", body: JSON.stringify({
+        patientId: user?.role === "PATIENT" ? Number(user.id) : undefined,
+        patientName: f.name.trim(), patientEmail: f.email.trim(), 
+        patientPhone: f.phone.replace(/[\s-]/g, "") || undefined, enquiryType: "INTERNATIONAL",
+        country: f.country.trim(), message: `[${type.label}] ${f.message.trim()}`,
+        treatmentInterest: showInterest && f.interest.trim() ? f.interest.trim() : undefined,
+        preferredDate: showDate && f.date ? f.date : undefined,
+      }) });
+      setSent({ id: res?.id });
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) setErrs(Object.fromEntries(Object.entries(err.fields).map(([k, m]) => [FIELD_MAP[k] ?? k, m])));
+      else setError(err instanceof ApiError && err.status === 429 ? "Too many messages. Please wait a minute and try again." : "We could not send your enquiry. Please try again, or call us.");
+    } finally { setBusy(false); }
+  }
+
+  if (sent) {
+    return (
+      <div role="status" className="animate-rise rounded-3xl bg-white p-10 text-center shadow-xl ring-1 ring-navy-700/5">
+        <CircleCheck size={56} strokeWidth={1.5} aria-hidden="true" className="mx-auto text-lilac-600" />
+        <h3 className="mt-4 font-display text-5xl font-bold text-navy-700">Enquiry received</h3>
+        {sent.id != null && <p className="mt-1 text-sm text-ink/60">Reference #{sent.id}</p>}
+        <p className="mx-auto mt-3 max-w-sm text-ink/75">Thank you. Our team will reply to {f.email.trim() || "you"}.</p>
+        <button onClick={() => { setSent(null); setF(p => ({ ...p, message: "", interest: "", date: "" })); }} className="mt-6 rounded-full border-2 border-navy-700 px-7 py-2.5 font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">Send another enquiry</button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="rounded-3xl bg-white p-7 shadow-xl ring-1 ring-navy-700/5 md:p-9">
+      <h3 className="font-display text-4xl font-bold text-navy-700">Send an enquiry</h3>
+      <p className="mb-6 mt-1 text-ink/70">It takes about two minutes. You do not need an account.</p>
+
+      <fieldset className="mb-6">
+        <legend className="mb-2 text-sm font-semibold text-navy-700">What is this about?</legend>
+        <div className="flex flex-wrap gap-2">
+          {TYPES.map(t => (
+            <button key={t.id} type="button" aria-pressed={f.kind === t.id} onClick={() => setF(p => ({ ...p, kind: t.id }))}
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${f.kind === t.id ? "border-navy-700 bg-navy-700 text-white" : "border-navy-700/25 text-navy-700 hover:border-navy-700"}`}>
+              <t.icon size={16} aria-hidden="true" /> {t.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        <Field label="Full name" icon={Icons.user} autoComplete="name" value={f.name} onChange={set("name")} error={errs.name} />
+        <Field label="Email" type="email" icon={Icons.mail} autoComplete="email" value={f.email} onChange={set("email")} error={errs.email} />
+        <Field label="Phone (optional)" type="tel" icon={Icons.phone} autoComplete="tel" placeholder="+971 50 123 4567" value={f.phone} onChange={set("phone")} error={errs.phone} />
+        <Field label="Country" list="enquiry-countries" autoComplete="country-name" value={f.country} onChange={set("country")} error={errs.country} />
+        {showInterest && <Field label="Treatment or speciality" list="enquiry-interests" value={f.interest} onChange={set("interest")} error={errs.interest} />}
+        {showDate && <Field label="Preferred date (optional)" type="date" min={minDate} value={f.date} onChange={set("date")} error={errs.date} />}
+      </div>
+      <datalist id="enquiry-countries">{COUNTRIES.map(c => <option key={c} value={c} />)}</datalist>
+      <datalist id="enquiry-interests">{departments.map(d => <option key={d.id} value={d.name} />)}</datalist>
+
+      <label className="mb-4 block">
+        <span className="mb-1 block text-sm font-semibold text-navy-700">Your message</span>
+        <textarea rows={5} value={f.message} onChange={set("message")} maxLength={1000} placeholder={type.hint} aria-invalid={!!errs.message}
+          className="w-full rounded-xl border border-navy-700/20 bg-lilac-50/50 px-4 py-3 outline-none transition focus:border-lilac-600 focus:bg-white focus:ring-4 focus:ring-lilac-200 aria-[invalid=true]:border-red-600" />
+        {errs.message && <span role="alert" className="mt-1 block text-sm text-red-700">{errs.message}</span>}
+      </label>
+
+      <div aria-hidden="true" className="absolute -left-[9999px]"><label>Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={e => setHp(e.target.value)} /></label></div>
+
+      {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+      <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-navy-700 py-3.5 font-semibold text-white shadow-lg shadow-navy-700/25 transition hover:bg-navy-900 disabled:opacity-60">
+        {busy ? "Sending…" : <>Send enquiry <Send size={18} aria-hidden="true" /></>}
+      </button>
+      <p className="mt-3 text-center text-xs text-ink/60">We use your details only to reply to this enquiry.</p>
+    </form>
+  );
+}

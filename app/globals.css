@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-navy-900: #082f58;
+  --color-navy-700: #0d4580;
+  --color-navy-600: #1a5a9e;
+  --color-lilac-600: #9a67bd;
+  --color-lilac-500: #b88cd8;
+  --color-lilac-200: #e6d3f2;
+  --color-lilac-50: #f8f2fc;
+  --color-ink: #14233a;
+  --color-mist: #f4f6fa;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-display: var(--font-display-face), "Jost", system-ui, sans-serif;
+  --font-sans: var(--font-body-face), system-ui, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* "Bold" headings render at regular weight, and "semibold" at medium. Headings without a weight class are light. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 400;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { text-wrap: balance; }
+::selection { background: var(--color-lilac-200); }
+:focus-visible { outline: 3px solid var(--color-lilac-500); outline-offset: 2px; }
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.animate-spin-slow { animation: spin-slow 50s linear infinite; }
+.animate-float { animation: float 7s ease-in-out infinite; }
+.animate-rise { animation: rise 0.7s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .animate-spin-slow, .animate-float, .animate-rise { animation: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+@layer base {
+  * { scrollbar-width: thin; scrollbar-color: var(--color-lilac-500) transparent; }
+  .font-display { font-weight: 300; letter-spacing: -0.01em; }
 }
