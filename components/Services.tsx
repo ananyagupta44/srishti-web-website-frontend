@@ -69,7 +69,7 @@ function Row({ s, flip }: { s: (typeof SERVICES)[number]; flip: boolean }) {
           ) : (
             <Image src={s.image} alt={s.title} fill sizes="(min-width: 768px) 50vw, 100vw"
               onError={() => setFailed(true)}
-              className="object-cover transition duration-700 group-hover:scale-105" />
+              className="object-cover transition duration-700" />
           )}
         </div>
       </div>

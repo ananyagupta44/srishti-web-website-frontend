@@ -77,7 +77,7 @@ export default function Specialities({ departments }: { departments: Dept[] }) {
         <div className="relative grid items-center gap-8 p-8 md:grid-cols-2 md:p-14">
           <div>
             <span className="inline-block rounded-full bg-lilac-500 px-4 py-1 text-sm font-semibold text-navy-900">Our main speciality</span>
-            <h3 className="mt-4 font-display text-6xl font-bold leading-none md:text-7xl">Gynaecology</h3>
+            <h3 className="mt-4 font-display text-6xl font-bold leading-none md:text-7xl">Obstetrics and Gynaecology</h3>
             <p className="mt-4 max-w-lg text-lg text-white/80">Caring for women at every stage of life, from routine check-ups to pregnancy and delivery, with specialists who listen and a team that stays with you.</p>
             <ul className="mt-6 grid gap-2 sm:grid-cols-2">
               {GYNAE_POINTS.map(p => (
