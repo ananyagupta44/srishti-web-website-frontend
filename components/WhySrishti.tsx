@@ -25,7 +25,7 @@ export default function WhySrishti() {
           {ITEMS.map((it, i) => (
             <li key={it.n}>
               <Reveal delay={i * 70}>
-                <div className="group relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-x-5 gap-y-3 border-b border-navy-700/20 py-10 after:absolute after:-bottom-px after:left-0 after:h-px after:w-0 after:bg-lilac-500 after:transition-all after:duration-700 hover:after:w-full sm:grid-cols-[4rem_minmax(0,1fr)_9rem] sm:gap-x-8">
+                <div className="group relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-x-5 gap-y-3 border-b border-navy-700/20 py-6 after:absolute after:-bottom-px after:left-0 after:h-px after:w-0 after:bg-lilac-500 after:transition-all after:duration-700 hover:after:w-full sm:grid-cols-[4rem_minmax(0,1fr)_9rem] sm:gap-x-8">
                   <span aria-hidden="true" className="font-display text-3xl italic text-lilac-600">{it.n}.</span>
                   <div>
                     <h3 className="font-display text-3xl text-navy-700 md:text-4xl">{it.title}</h3>

@@ -22,15 +22,29 @@ const CODES = [
   { code: "+91", label: "IN" }, { code: "+971", label: "AE" }, { code: "+966", label: "SA" }, { code: "+974", label: "QA" },
   { code: "+968", label: "OM" }, { code: "+44", label: "GB" }, { code: "+1", label: "US" }, { code: "+977", label: "NP" },
 ];
+const NATIONAL_DIGITS: Record<string, number> = {
+  "+91": 10, "+971": 9, "+966": 9, "+974": 8, "+968": 8, "+44": 10, "+1": 10, "+977": 10,
+};
 const RESEND_SECONDS = 60;
 
-const emailOk = (v: string) => /^\S+@\S+\.\S+$/.test(v);
-const phoneError = (cc: string, d: string) =>
-  cc === "+91" ? (/^[6-9]\d{9}$/.test(d) ? "" : "Enter a valid 10-digit mobile number.") : (/^\d{6,14}$/.test(d) ? "" : "Enter a valid mobile number.");
+const emailOk = (v: string) =>
+  v.length <= 254 && /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(v);
+const phoneError = (cc: string, d: string) => {
+  if (!/^\+[1-9]\d{7,14}$/.test(cc + d)) return "Enter a valid phone number.";
+  if (cc === "+91" && !/^[6-9]\d{9}$/.test(d)) return "Enter a valid 10-digit mobile number.";
+  return "";
+};
 function cleanNumber(cc: string, raw: string) {
   let d = raw.replace(/\D/g, "");
-  if (cc === "+91" && d.length > 10 && d.startsWith("91")) d = d.slice(2); // pasted with country code
-  return d.replace(/^0+/, "").slice(0, 14);
+  const countryCode = cc.slice(1);
+  const hasInternationalPrefix = /^\s*(?:\+|00)/.test(raw);
+  if (d.startsWith("00")) d = d.slice(2);
+  const hasBareCountryCode = d.length === countryCode.length + NATIONAL_DIGITS[cc];
+  if (d.startsWith(countryCode) && (hasInternationalPrefix || hasBareCountryCode)) {
+    d = d.slice(countryCode.length);
+  }
+  const maxDigits = 15 - countryCode.length;
+  return d.replace(/^0+/, "").slice(0, maxDigits);
 }
 const pretty = (cc: string, d: string) => (cc === "+91" && d.length === 10 ? `${cc} ${d.slice(0, 5)} ${d.slice(5)}` : `${cc} ${d}`);
 
@@ -41,13 +55,14 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
   const next = useSearchParams().get("next");
   const { user, loading, signIn, updateUser } = useAuth();
   const inFlow = useRef(false);
+  const verifyingRef = useRef(false);
 
   const [step, setStep] = useState<Step>("phone");
   const [flow, setFlow] = useState<"LOGIN" | "SIGNUP" | null>(null);
   const [cc, setCc] = useState("+91");
   const [national, setNational] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
   const [otpKey, setOtpKey] = useState(0);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -56,6 +71,9 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const phone = cc + national;
+  const nameValue = name ?? (user?.profileCompleted === false ? user.name : "");
+  const emailValue = email ?? (user?.profileCompleted === false ? user.email ?? "" : "");
+  const visibleStep = user?.profileCompleted === false && step === "phone" ? "profile" : step;
 
   // Only follow paths on this site, never full URLs (stops redirects to other sites)
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
@@ -63,9 +81,10 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
 
   // Already logged in? Skip the form.
   useEffect(() => {
-    if (!loading && user && !inFlow.current && step !== "profile") router.replace(destination(user.role));
+    if (loading || !user || inFlow.current || user.profileCompleted === false) return;
+    if (step !== "profile") router.replace(destination(user.role));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, user]);
+  }, [loading, user, step]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -109,44 +128,68 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
     e.preventDefault();
     setError("");
     const v: Record<string, string> = {};
-    if (name.trim().length < 2) v.name = "Enter your full name.";
-    if (email.trim() && !emailOk(email.trim())) v.email = "Enter a valid email address.";
+    if (nameValue.trim().length < 2) v.name = "Enter your full name.";
+    else if (nameValue.trim().length > 100) v.name = "Your name must be 100 characters or fewer.";
+    if (emailValue.trim() && !emailOk(emailValue.trim())) v.email = "Enter a valid email address.";
     setErrs(v);
     if (Object.keys(v).length) return;
     setBusy(true);
     try {
-      await requestSignupOtp({ phone, name: name.trim(), email: email.trim() || undefined });
+      await requestSignupOtp({ phone, name: nameValue.trim(), email: emailValue.trim() || undefined });
       setNotice(""); setStep("otp"); setCooldown(RESEND_SECONDS);
     } catch (err) { fail(err, "We could not send the code. Please try again."); }
     finally { setBusy(false); }
   }
 
   async function verify(code: string) {
-    if (busy || code.length !== 6) return;
+    if (busy || verifyingRef.current || code.length !== 6) return;
+    verifyingRef.current = true;
     setError(""); setBusy(true); inFlow.current = true;
     try {
-      const auth = flow === "SIGNUP"
-  ? await verifySignupOtp({ phone, otp: code, name: name.trim(), email: email.trim() || undefined })
-  : await verifyLoginOtp(phone, code);
-      const me = await signIn(auth);
-      if (me.profileCompleted === false) {
-        setName(me.name || name); setEmail(me.email || email); setErrs({}); setNotice(""); setStep("profile");
-      } else {
-        router.push(destination(me.role));
+      let auth: Awaited<ReturnType<typeof verifyLoginOtp>>;
+      try {
+        auth = flow === "SIGNUP"
+          ? await verifySignupOtp({ phone, otp: code, name: nameValue.trim(), email: emailValue.trim() || undefined })
+          : await verifyLoginOtp(phone, code);
+      } catch (err) {
+        inFlow.current = false;
+        setOtp(""); setOtpKey(k => k + 1);
+        if (flow === "SIGNUP" && err instanceof ApiError && err.fields && Object.keys(err.fields).length) {
+          setErrs(err.fields);
+          setStep("details");
+        } else if (err instanceof ApiError && [400, 401].includes(err.status)) {
+          setError("That code is not right or has expired. Check it and try again.");
+        } else {
+          fail(err, "We could not verify the code. Please try again.");
+        }
+        return;
       }
-    } catch (err) {
-      inFlow.current = false;
-      setOtp(""); setOtpKey(k => k + 1);
-      if (err instanceof ApiError && [400, 401, 403, 404].includes(err.status)) setError("That code is not right or has expired. Check it and try again.");
-      else fail(err, "We could not verify the code. Please try again.");
-    } finally { setBusy(false); }
+
+      try {
+        const me = await signIn(auth);
+        if (me.profileCompleted === false) {
+          setName(me.name || nameValue); setEmail(me.email || emailValue); setErrs({}); setNotice(""); setStep("profile");
+        } else {
+          router.push(destination(me.role));
+        }
+      } catch (err) {
+        inFlow.current = false;
+        setOtp(""); setOtpKey(k => k + 1); setCooldown(0);
+        setError(err instanceof ApiError
+          ? `The code was accepted, but sign-in failed (${err.status}). Please request a new code and try again.`
+          : "The code was accepted, but we could not finish signing you in. Please request a new code and try again.");
+      }
+    } finally {
+      verifyingRef.current = false;
+      setBusy(false);
+    }
   }
 
   async function resend() {
     if (cooldown > 0 || busy) return;
     setError(""); setBusy(true);
     try {
-      if (flow === "SIGNUP") await requestSignupOtp({ phone, name: name.trim(), email: email.trim() || undefined });
+      if (flow === "SIGNUP") await requestSignupOtp({ phone, name: nameValue.trim(), email: emailValue.trim() || undefined });
       else await requestLoginOtp(phone);
       setCooldown(RESEND_SECONDS); setOtp(""); setOtpKey(k => k + 1); setNotice("A new code is on its way.");
     } catch (err) { fail(err, "We could not resend the code. Please try again."); }
@@ -157,16 +200,20 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
     e.preventDefault();
     setError("");
     const v: Record<string, string> = {};
-    if (name.trim().length < 2) v.name = "Enter your full name.";
-    if (!emailOk(email.trim())) v.email = "Enter a valid email address.";
+    if (nameValue.trim().length < 2) v.name = "Enter your full name.";
+    else if (nameValue.trim().length > 100) v.name = "Your name must be 100 characters or fewer.";
+    if (!emailOk(emailValue.trim())) v.email = "Enter a valid email address.";
     setErrs(v);
     if (Object.keys(v).length) return;
     setBusy(true);
     try {
-      const me = await completeProfile({ name: name.trim(), email: email.trim(), phone: user?.phone || phone });
+      const me = await completeProfile({ name: nameValue.trim(), email: emailValue.trim(), phone: user?.phone || phone });
       updateUser(me);
       router.push(destination(me.role));
-    } catch (err) { fail(err, "We could not save your details. Please try again."); }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) setError(err.message || "These details are already registered.");
+      else fail(err, "We could not save your details. Please try again.");
+    }
     finally { setBusy(false); }
   }
 
@@ -174,8 +221,8 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
     setStep("phone"); setFlow(null); setOtp(""); setOtpKey(k => k + 1); setError(""); setNotice(""); setErrs({}); setCooldown(0);
   }
 
-  const cur = ORDER[step];
-  const track = TRACK.filter(t => t.id !== "profile" || step === "profile");
+  const cur = ORDER[visibleStep];
+  const track = TRACK.filter(t => t.id !== "profile" || visibleStep === "profile");
   const head = {
     phone: mode === "login"
       ? { title: "Welcome back", sub: "Enter your mobile number. We will send a 6-digit code. No password needed." }
@@ -183,7 +230,7 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
     details: { title: "Nice to meet you", sub: "Tell us a little about yourself so we can set up your account." },
     otp: { title: "Enter the code", sub: `We sent a 6-digit code to ${pretty(cc, national)} by SMS or WhatsApp.` },
     profile: { title: "Complete your profile", sub: "We need a couple more details before you continue." },
-  }[step];
+  }[visibleStep];
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
   const tab = (on: boolean) => `rounded-full py-2 text-center transition ${on ? "bg-navy-700 text-white shadow" : "text-navy-700 hover:bg-lilac-200"}`;
 
@@ -231,7 +278,7 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
             <Link href={`/register${q}`} aria-current={mode === "register" ? "page" : undefined} className={tab(mode === "register")}>Register</Link>
           </nav>
 
-          <div key={step} className="animate-rise rounded-3xl bg-white p-8 shadow-xl ring-1 ring-navy-700/5">
+          <div key={visibleStep} className="animate-rise rounded-3xl bg-white p-8 shadow-xl ring-1 ring-navy-700/5">
             <h1 className="font-display text-4xl font-bold leading-tight text-navy-700">{head.title}</h1>
             <p className="mb-6 mt-1 text-ink/70">{head.sub}</p>
 
@@ -239,7 +286,7 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
             {notice && <p role="status" className="mb-4 rounded-xl bg-lilac-50 p-3 text-sm font-medium text-navy-700">{notice}</p>}
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
 
-            {step === "phone" && (
+            {visibleStep === "phone" && (
               <form onSubmit={submitPhone} noValidate>
                 <label htmlFor="phone" className="mb-1 block text-sm font-semibold text-navy-700">Mobile number</label>
                 <div className={`flex rounded-xl border bg-lilac-50/50 transition focus-within:border-lilac-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-lilac-200 ${errs.phone ? "border-red-600" : "border-navy-700/20"}`}>
@@ -256,16 +303,16 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
               </form>
             )}
 
-            {step === "details" && (
+            {visibleStep === "details" && (
               <form onSubmit={submitDetails} noValidate>
-                <Field label="Full name" icon={Icons.user} autoComplete="name" autoFocus value={name} onChange={e => setName(e.target.value)} error={errs.name} />
-                <Field label="Email (optional)" type="email" icon={Icons.mail} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} error={errs.email} />
+                <Field label="Full name" icon={Icons.user} autoComplete="name" autoFocus maxLength={100} value={nameValue} onChange={e => setName(e.target.value)} error={errs.name} />
+                <Field label="Email (optional)" type="email" icon={Icons.mail} autoComplete="email" maxLength={254} value={emailValue} onChange={e => setEmail(e.target.value)} error={errs.email} />
                 <button disabled={busy} className={primary}>{busy ? "Sending code…" : <>Send me a code <ArrowRight size={18} aria-hidden="true" /></>}</button>
                 <button type="button" onClick={changeNumber} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-700 hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Change number</button>
               </form>
             )}
 
-            {step === "otp" && (
+            {visibleStep === "otp" && (
               <form onSubmit={e => { e.preventDefault(); verify(otp); }}>
                 <OtpInput key={otpKey} value={otp} disabled={busy} invalid={!!error}
                   onChange={v => { setOtp(v); if (error) setError(""); }} onComplete={verify} />
@@ -280,10 +327,10 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
               </form>
             )}
 
-            {step === "profile" && (
+            {visibleStep === "profile" && (
               <form onSubmit={submitProfile} noValidate>
-                <Field label="Full name" icon={Icons.user} autoComplete="name" autoFocus value={name} onChange={e => setName(e.target.value)} error={errs.name} />
-                <Field label="Email" type="email" icon={Icons.mail} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} error={errs.email} />
+                <Field label="Full name" icon={Icons.user} autoComplete="name" autoFocus maxLength={100} value={nameValue} onChange={e => setName(e.target.value)} error={errs.name} />
+                <Field label="Email" type="email" icon={Icons.mail} autoComplete="email" maxLength={254} value={emailValue} onChange={e => setEmail(e.target.value)} error={errs.email} />
                 <Field label="Mobile number" icon={Icons.phone} value={user?.phone || phone} readOnly aria-readonly="true" />
                 <button disabled={busy} className={primary}>{busy ? "Saving…" : <>Save and continue <ArrowRight size={18} aria-hidden="true" /></>}</button>
               </form>

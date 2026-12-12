@@ -105,7 +105,7 @@ export default function Services() {
   const [moreRef, moreVisible] = useReveal<HTMLDivElement>();
 
   return (
-    <section className="relative overflow-hidden pb-20">
+    <section className="relative overflow-hidden py-20">
       <div className="animate-spin-slow absolute -right-40 -top-40 h-[420px] w-[420px] rounded-full border-[36px] border-lilac-200 border-t-lilac-500/50" />
       <div className="relative mx-auto max-w-7xl px-4">
         <div ref={headRef} className={`transition duration-700 ${headVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>

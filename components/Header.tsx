@@ -4,19 +4,24 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartPulse,
-  House, Info, LayoutGrid, Mail, Menu as MenuIcon, Phone, Pill, Plane, Search, ShieldCheck, ShoppingBag, Stethoscope, Target, X, User,
-  type LucideIcon,
-} from "lucide-react";
+  House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Menu as MenuIcon, Phone, Pill, Plane, Search, ShieldCheck, ShoppingBag, Stethoscope, Target, X, User,
+  type IconType,
+} from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { getDeptIcon } from "@/components/DeptIcon";
+import NabhSeal from "@/components/NabhSeal";
 import type { Dept, ServiceItem } from "@/lib/data";
 
-type MenuItem = { label: string; href: string; heading?: boolean; icon?: LucideIcon };
-type Menu = { label: string; icon: LucideIcon; items: MenuItem[] };
+// TODO: replace with the hospital's real numbers.
+const EMERGENCY = { label: "Emergency", tel: "+910000000000", display: "+91 00000 00000", icon: Phone };
+const AMBULANCE = { label: "Ambulance", tel: "+910000000001", display: "+91 00000 00001", icon: Ambulance };
+
+type MenuItem = { label: string; href: string; heading?: boolean; icon?: IconType };
+type Menu = { label: string; icon: IconType; items: MenuItem[]; highlight?: boolean };
 
 function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
   const deptLink = (d: Dept): MenuItem => ({ label: d.name, href: `/departments/${d.id}`, icon: getDeptIcon(d.name) });
-  const svcLink = (icon: LucideIcon) => (s: ServiceItem): MenuItem => ({ label: s.name, href: `/services/${s.id}`, icon });
+  const svcLink = (icon: IconType) => (s: ServiceItem): MenuItem => ({ label: s.name, href: `/services/${s.id}`, icon });
 
   const tests = services.filter(s => s.type === "TEST").slice(0, 4).map(svcLink(FlaskConical));
   const treatments = services.filter(s => s.type === "TREATMENT").slice(0, 4).map(svcLink(HeartPulse));
@@ -29,6 +34,7 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
     { label: "Services", icon: ClipboardList, items: [
       { label: "All services", href: "/services", icon: LayoutGrid },
       { label: "Home sample collection", href: "/services?collection=home", icon: House },
+      { label: "Home nursing", href: "/home-nursing", icon: HomeHeart },
       { label: "My reports", href: "/dashboard/documents", icon: FileText },
     ]},
     { label: "Find a doctor", icon: Stethoscope, items: [
@@ -43,9 +49,13 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
       ...(tests.length ? [{ label: "Popular tests", href: "", heading: true }, ...tests] : []),
       ...(treatments.length ? [{ label: "Popular treatments", href: "", heading: true }, ...treatments] : []),
     ]},
-       { label: "International patients", icon: Globe, items: [
-      { label: "Send an enquiry", href: "/international", icon: Mail },
-      { label: "Treatment & travel help", href: "/international#help", icon: Plane },
+       { label: "International patients", icon: Globe, highlight: true, items: [
+      { label: "International overview", href: "/international", icon: Globe },
+      { label: "Why choose Srishti", href: "/international#why", icon: ShieldCheck },
+      { label: "International services", href: "/international#services", icon: ClipboardList },
+      { label: "Your treatment journey", href: "/international#journey", icon: Plane },
+      { label: "Send an enquiry", href: "/international#enquiry", icon: Mail },
+      { label: "Contact & directions", href: "/international#help", icon: MapPin },
       { label: "FAQs", href: "/faq", icon: CircleHelp },
     ]},
     { label: "About us", icon: Info, items: [
@@ -58,50 +68,8 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
   ];
 }
 
-const LANGS = [
-  { code: "en", label: "English" },
-  { code: "hi", label: "हिन्दी" },
-];
-
 function Chevron({ open }: { open?: boolean }) {
   return <ChevronDown size={12} strokeWidth={2.5} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />;
-}
-
-function LanguageSelect() {
-  const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState(LANGS[0]);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, []);
-
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="Select language"
-        className="flex items-center gap-1.5 rounded-full border border-navy-700/25 px-3 py-1.5 text-sm font-medium text-navy-700 hover:border-lilac-600">
-        <Globe size={16} strokeWidth={1.8} aria-hidden="true" />
-        {lang.code.toUpperCase()}
-        <Chevron open={open} />
-      </button>
-      {open && (
-        <ul className="absolute right-0 top-full z-50 mt-2 w-36 overflow-hidden rounded-lg border border-navy-700/15 bg-white shadow-lg">
-          {LANGS.map(l => (
-            <li key={l.code}>
-              <button
-                aria-current={l.code === lang.code}
-                onClick={() => { setLang(l); document.documentElement.lang = l.code; setOpen(false); }}
-                className="block w-full px-4 py-2 text-left text-sm hover:bg-lilac-50 aria-[current=true]:font-semibold aria-[current=true]:text-navy-700">
-                {l.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 export default function Header({ departments, services }: { departments: Dept[]; services: ServiceItem[] }) {
@@ -153,17 +121,35 @@ export default function Header({ departments, services }: { departments: Dept[];
     <header className="sticky top-0 z-50 bg-white shadow-sm">
       {/* TOP ROW: always visible */}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
-        <Link href="/" aria-label="Srishti Hospital home">
-          <Image src="/logo.png" alt="Srishti Hospital" width={150} height={58} style={{ height: "auto" }} priority />
-        </Link>
+        <div className="flex items-center gap-3 sm:gap-4">
+          <Link href="/" aria-label="Srishti Hospital home">
+            <Image src="/logo.png" alt="Srishti Hospital" width={150} height={58} style={{ height: "auto" }} priority />
+          </Link>
+          <Link href="/about#accreditation" title="NABH accredited hospital" aria-label="NABH accredited hospital"
+            className="flex items-center gap-2 rounded-full bg-gradient-to-r from-lilac-50 to-white p-1 ring-1 ring-lilac-200 transition hover:ring-lilac-500 xl:pr-4">
+            <NabhSeal size={48} />
+            <span className="hidden text-xs font-bold leading-tight text-navy-700 xl:block">NABH<br />Accredited</span>
+          </Link>
+        </div>
 
-        <div className="flex items-center gap-3">
-          <a href="tel:+910000000000" className="flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100">
-            <Phone size={16} strokeWidth={2} aria-hidden="true" />
-            <span className="hidden sm:inline">Emergency</span>
-            <span>+91 00000 00000</span>
-          </a>
-          <div className="hidden md:block"><LanguageSelect /></div>
+        <div className="flex items-center gap-2 sm:gap-3">
+          {[EMERGENCY, AMBULANCE].map(c => (
+            <div key={c.label} className="group relative">
+              <a href={`tel:${c.tel}`} aria-label={`${c.label}: call ${c.display}`}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-[0_4px_12px_rgba(220,38,38,0.4)] outline-none transition hover:bg-red-700 focus-visible:ring-4 focus-visible:ring-red-200">
+                <c.icon size={18} strokeWidth={2.2} aria-hidden="true" />
+              </a>
+              <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                <div className="w-60 rounded-2xl bg-white p-4 shadow-[0_14px_40px_rgba(13,69,128,0.28)] ring-1 ring-navy-700/10">
+                  <p className="text-xs font-bold uppercase tracking-wider text-red-700">{c.label}</p>
+                  <p className="mt-1 font-display text-2xl font-bold leading-tight text-navy-700">{c.display}</p>
+                  <a href={`tel:${c.tel}`} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-red-600 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                    <Phone size={16} aria-hidden="true" /> Call now
+                  </a>
+                </div>
+              </div>
+            </div>
+          ))}
           <div className="hidden items-center gap-2 md:flex">{authButtons}</div>
           <button onClick={() => setMobileOpen(o => !o)} aria-expanded={mobileOpen} aria-label="Toggle menu"
             className="rounded-lg p-2 text-navy-700 lg:hidden">
@@ -180,11 +166,11 @@ export default function Header({ departments, services }: { departments: Dept[];
             {MENUS.map((m, i) => (
               <li key={m.label} className="relative" onMouseEnter={() => setOpenMenu(i)} onMouseLeave={() => setOpenMenu(null)}>
                 <button onClick={() => setOpenMenu(openMenu === i ? null : i)} aria-expanded={openMenu === i}
-                  className={`flex items-center gap-1.5 px-4 py-3 text-[15px] font-medium text-white hover:bg-navy-900 ${openMenu === i ? "bg-navy-900" : ""}`}>
+                  className={`flex items-center gap-1.5 px-4 py-3 text-[15px] font-medium text-white ${m.highlight ? `bg-red-600 font-semibold hover:bg-red-700 ${openMenu === i ? "bg-red-700" : ""}` : `hover:bg-navy-900 ${openMenu === i ? "bg-navy-900" : ""}`}`}>
                   <m.icon size={16} strokeWidth={1.8} aria-hidden="true" /> {m.label} <Chevron open={openMenu === i} /> 
                 </button>
                 {openMenu === i && (
-                  <ul className="absolute left-0 top-full z-50 w-64 border-t-4 border-lilac-500 bg-white py-2 shadow-xl">
+                  <ul className={`absolute left-0 top-full z-50 w-64 border-t-4 bg-white py-2 shadow-xl ${m.highlight ? "border-red-600" : "border-lilac-500"}`}>
                     {m.items.map(it => it.heading ? (
                       <li key={it.label} className="px-5 pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
                     ) : (
@@ -209,7 +195,7 @@ export default function Header({ departments, services }: { departments: Dept[];
         <div className="max-h-[75vh] overflow-y-auto border-t border-mist bg-white px-4 pb-4 lg:hidden">
           {MENUS.map(m => (
             <details key={m.label} className="border-b border-mist">
-              <summary className="flex cursor-pointer list-none items-center justify-between py-3 font-medium text-navy-700">
+              <summary className={`flex cursor-pointer list-none items-center justify-between py-3 font-medium ${m.highlight ? "font-semibold text-red-700" : "text-navy-700"}`}>
                 <span className="flex items-center gap-3"><m.icon size={18} strokeWidth={1.8} aria-hidden="true" />{m.label}</span> <Chevron />
               </summary>
               <ul className="pb-2 pl-3">
@@ -225,7 +211,6 @@ export default function Header({ departments, services }: { departments: Dept[];
             </details>
           ))}
           <div className="mt-4 flex flex-wrap items-center gap-3 md:hidden">
-            <LanguageSelect />
             {authButtons}
           </div>
         </div>

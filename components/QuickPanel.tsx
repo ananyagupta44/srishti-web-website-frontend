@@ -2,13 +2,19 @@
 import { useState } from "react";
 
 interface Dept { id: number | string; name: string }
-const field = "mt-1 w-full rounded-lg border border-navy-700/25 bg-white px-3 py-3 text-ink";
-const label = "block text-sm font-semibold text-navy-700";
+const field =
+  "mt-1 w-full rounded-lg border border-white/30 bg-white px-3 py-3 text-ink outline-none focus:border-lilac-200 focus:ring-2 focus:ring-lilac-200/30";
+
+const label = "block text-sm font-semibold text-white";
 
 export default function QuickPanel({ departments }: { departments: Dept[] }) {
   const [tab, setTab] = useState<"book" | "find">("book");
   const tabCls = (t: string) =>
-    `px-6 py-3 font-display text-xl font-bold ${tab === t ? "bg-white text-navy-700" : "bg-lilac-200 text-navy-700/70 hover:text-navy-700"}`;
+  `px-6 py-3 font-display text-xl font-bold transition-colors ${
+    tab === t
+      ? "bg-navy-700 text-white"
+      : "bg-navy-600 text-white/85 hover:bg-navy-500"
+  }`;
 
   return (
     <div className="relative z-10 mx-auto -mt-20 max-w-6xl px-4">
@@ -17,7 +23,7 @@ export default function QuickPanel({ departments }: { departments: Dept[] }) {
         <button role="tab" aria-selected={tab === "find"} onClick={() => setTab("find")} className={tabCls("find")}>Find a doctor</button>
       </div>
 
-      <div className="rounded-b-2xl rounded-tr-2xl bg-white p-6 shadow-xl">
+      <div className="rounded-b-2xl rounded-tr-2xl bg-navy-700 p-6 shadow-xl">
         {tab === "book" ? (
           <form action="/appointments/new" className="grid items-end gap-4 md:grid-cols-4">
             <div>
@@ -39,7 +45,7 @@ export default function QuickPanel({ departments }: { departments: Dept[] }) {
               <label htmlFor="b-date" className={label}>Preferred date</label>
               <input id="b-date" name="date" type="date" className={field} />
             </div>
-            <button className="rounded-full bg-navy-700 py-3 font-semibold text-white hover:bg-navy-900">Continue</button>
+            <button className="rounded-full bg-lilac-200 px-5 py-3 font-semibold text-navy-900 transition hover:bg-white">Continue</button>
           </form>
         ) : (
           <form action="/doctors" className="grid items-end gap-4 md:grid-cols-3">
@@ -54,7 +60,7 @@ export default function QuickPanel({ departments }: { departments: Dept[] }) {
               <label htmlFor="f-q" className={label}>Doctor name or condition</label>
               <input id="f-q" name="q" placeholder="e.g. Dr. Sharma, knee pain" className={field} />
             </div>
-            <button className="rounded-full bg-navy-700 py-3 font-semibold text-white hover:bg-navy-900">Search doctors</button>
+            <button className="rounded-full bg-lilac-200 px-5 py-3 font-semibold text-navy-900 transition hover:bg-white">Search doctors</button>
           </form>
         )}
       </div>

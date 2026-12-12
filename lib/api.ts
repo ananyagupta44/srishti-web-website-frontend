@@ -33,14 +33,15 @@ export const tokenStore = {
 export async function api<T = unknown>(path: string, opts: RequestInit = {}): Promise<T> {
   if (MOCK_AUTH && (opts.method ?? "GET") !== "GET") return {} as T;
 
-  const token = tokenStore.get();
+  const isPublicOtpRequest = path.startsWith("/auth/otp/");
+  const token = isPublicOtpRequest ? null : tokenStore.get();
+  const headers = new Headers(opts.headers);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+  if (isPublicOtpRequest) headers.delete("Authorization");
   const res = await fetch(`${BASE}${path}`, {
     ...opts,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...opts.headers,
-    },
+    headers,
   });
   const body = res.status === 204 ? null : await res.json().catch(() => null);
 

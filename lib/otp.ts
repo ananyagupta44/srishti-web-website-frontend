@@ -17,7 +17,7 @@ function mockVerify(phone: string, otp: string, signup: boolean): AuthResponse {
   if (otp !== MOCK_CODE) throw new ApiError(400, "Invalid or expired OTP");
   const saved = JSON.parse(localStorage.getItem(MOCK_USER_KEY) ?? "null") as User | null;
   const user: User = signup && draft
-    ? { id: 12, name: draft.name, email: draft.email, phone, role: "PATIENT", profileCompleted: !!draft.email, active: true }
+    ? { id: 12, name: draft.name, email: draft.email, phone, role: "PATIENT", profileCompleted: true, active: true }
     : saved && saved.phone === phone
       ? saved
       : { id: 12, name: "Test Patient", email: "patient@example.com", phone, role: "PATIENT", profileCompleted: true, active: true };

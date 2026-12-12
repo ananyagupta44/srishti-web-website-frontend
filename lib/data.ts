@@ -48,10 +48,16 @@ const toDept = (r: any): Dept => ({
 });
 
 
-const toService = (r: any): ServiceItem => {
+const toService = (r: any): ServiceItem | null => {
   const apiType = String(r.type ?? "").toUpperCase();
+  const type: ServiceItem["type"] | undefined =
+    apiType === "TEST" || apiType === "LAB_TEST" || apiType === "IMAGING" ? "TEST"
+      : apiType === "TREATMENT" || apiType === "PROCEDURE" ? "TREATMENT"
+        : apiType === "CONSULTATION" ? "CONSULTATION"
+          : undefined;
+  if (!type) return null;
   return {
-    id: r.id, name: r.name, type: apiType === "TREATMENT" ? "TREATMENT" : "TEST", apiType,
+    id: r.id, name: r.name, type, apiType,
     description: r.description || undefined, price: num(r.price), departmentId: r.departmentId ?? r.department_id ?? undefined,
   };
 };
@@ -97,7 +103,8 @@ export async function getDepartment(id: string): Promise<Dept | null> {
 export async function getServices(includePackages = true): Promise<ServiceItem[]> {
   if (USE_MOCK) return MOCK_SERVICES.filter(s => includePackages || s.type !== "PACKAGE");
   const [svc, pk] = await Promise.all([fetchRaw("/hospital-services?activeOnly=true"), includePackages ? fetchRaw("/packages?activeOnly=true") : null]);
-  return [...listOf<any>(svc).map(toService).filter(s => s.apiType === "TEST" || s.apiType === "TREATMENT"), ...listOf<any>(pk).map(toPackage)];
+  const services = listOf<any>(svc).map(toService).filter((s): s is ServiceItem => !!s && (s.type === "TEST" || s.type === "TREATMENT"));
+  return [...services, ...listOf<any>(pk).map(toPackage)];
 }
 
 

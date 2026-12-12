@@ -45,9 +45,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (auth: AuthResponse) => {
     tokenStore.set(auth.accessToken, auth.expiresInSeconds);
-    const me = MOCK_AUTH ? readMockUser() : normalize(await api<User>("/users/me"));
-    setUser(me);
-    return me;
+    try {
+      const me = MOCK_AUTH ? readMockUser() : normalize(await api<User>("/users/me"));
+      setUser(me);
+      return me;
+    } catch (error) {
+      tokenStore.clear();
+      setUser(null);
+      throw error;
+    }
   }, []);
 
   const logout = useCallback(async () => {

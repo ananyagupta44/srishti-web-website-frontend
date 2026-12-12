@@ -33,6 +33,14 @@ h1, h2, h3 { text-wrap: balance; }
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes loading {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(210%);
+  }
+}
 
 .animate-spin-slow { animation: spin-slow 50s linear infinite; }
 .animate-float { animation: float 7s ease-in-out infinite; }
