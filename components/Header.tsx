@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartPulse,
-  House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Menu as MenuIcon, Phone, Pill, Plane, Search, ShieldCheck, ShoppingBag, Stethoscope, Target, X, User,
+  House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Pill, Plane, Search, ShieldCheck, ShoppingBag, Stethoscope, Target, X, User,
   type IconType,
 } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
@@ -18,6 +19,23 @@ const AMBULANCE = { label: "Ambulance", tel: "+910000000001", display: "+91 0000
 
 type MenuItem = { label: string; href: string; heading?: boolean; icon?: IconType };
 type Menu = { label: string; icon: IconType; items: MenuItem[]; highlight?: boolean };
+
+// Which top-level menu does the current page belong to? Keyed by the menu's label.
+const MENU_MATCH: Record<string, (path: string, hasType: boolean) => boolean> = {
+  "Departments": p => p.startsWith("/departments"),
+  "Services": (p, hasType) => (p === "/services" && !hasType) || p.startsWith("/services/") || p.startsWith("/home-nursing") || p.startsWith("/insurance") || p.startsWith("/dashboard/documents"),
+  "Find a doctor": p => p.startsWith("/doctors") || p.startsWith("/appointments"),
+  "Tests & treatments": (p, hasType) => p === "/services" && hasType,
+  "International patients": p => p.startsWith("/international") || p.startsWith("/faq"),
+  "About us": p => ["/about", "/blogs", "/patient-stories"].some(x => p.startsWith(x)),
+};
+
+// Is this dropdown link the page we are on? Links that point to a #section are never marked.
+function isCurrent(href: string, pathname: string, search: string) {
+  if (!href || href.includes("#")) return false;
+  const [path, query = ""] = href.split("?");
+  return path === pathname && query === search.replace(/^\?/, "");
+}
 
 function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
   const deptLink = (d: Dept): MenuItem => ({ label: d.name, href: `/departments/${d.id}`, icon: getDeptIcon(d.name) });
@@ -35,6 +53,7 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
       { label: "All services", href: "/services", icon: LayoutGrid },
       { label: "Home sample collection", href: "/services?collection=home", icon: House },
       { label: "Home nursing", href: "/home-nursing", icon: HomeHeart },
+      { label: "Insurance partners", href: "/insurance", icon: ShieldCheck },
       { label: "My reports", href: "/dashboard/documents", icon: FileText },
     ]},
     { label: "Find a doctor", icon: Stethoscope, items: [
@@ -64,6 +83,8 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
       { label: "NABH accreditation", href: "/about#accreditation", icon: ShieldCheck },
       { label: "Facilities", href: "/about#facilities", icon: Building2 },
       { label: "Emergency services", href: "/about#emergency", icon: Ambulance },
+      { label: "Patient stories", href: "/patient-stories", icon: PlayCircle },
+      { label: "Health blog", href: "/blogs", icon: Newspaper },
     ]},
   ];
 }
@@ -81,6 +102,13 @@ export default function Header({ departments, services }: { departments: Dept[];
   const [openMenu, setOpenMenu] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+
+  // Current page, used to mark the active menu and link
+  const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
+  const [search, setSearch] = useState("");
+  useEffect(() => { setSearch(window.location.search); }, [pathname]);
+  const hasType = new URLSearchParams(search).has("type");
+  const activeIdx = MENUS.findIndex(m => MENU_MATCH[m.label]?.(pathname, hasType));
 
   // Hide the menu row after scrolling 120px; bring it back only near the top (avoids flicker)
   useEffect(() => {
@@ -166,7 +194,10 @@ export default function Header({ departments, services }: { departments: Dept[];
             {MENUS.map((m, i) => (
               <li key={m.label} className="relative" onMouseEnter={() => setOpenMenu(i)} onMouseLeave={() => setOpenMenu(null)}>
                 <button onClick={() => setOpenMenu(openMenu === i ? null : i)} aria-expanded={openMenu === i}
-                  className={`flex items-center gap-1.5 px-4 py-3 text-[15px] font-medium text-white ${m.highlight ? `bg-red-600 font-semibold hover:bg-red-700 ${openMenu === i ? "bg-red-700" : ""}` : `hover:bg-navy-900 ${openMenu === i ? "bg-navy-900" : ""}`}`}>
+                  aria-current={i === activeIdx ? "page" : undefined}
+                  className={`flex items-center gap-1.5 border-b-4 px-4 py-3 text-[15px] font-medium text-white transition-colors ${m.highlight
+                    ? `bg-red-600 font-semibold hover:bg-red-700 ${openMenu === i || i === activeIdx ? "bg-red-700" : ""} ${i === activeIdx ? "border-white" : "border-transparent"}`
+                    : `hover:bg-navy-900 ${openMenu === i || i === activeIdx ? "bg-navy-900" : ""} ${i === activeIdx ? "border-lilac-500" : "border-transparent"}`}`}>
                   <m.icon size={16} strokeWidth={1.8} aria-hidden="true" /> {m.label} <Chevron open={openMenu === i} /> 
                 </button>
                 {openMenu === i && (
@@ -175,8 +206,8 @@ export default function Header({ departments, services }: { departments: Dept[];
                       <li key={it.label} className="px-5 pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
                     ) : (
                       <li key={it.href}>
-                        <Link href={it.href} onClick={() => setOpenMenu(null)}
-  className="flex items-center gap-3 px-5 py-2.5 text-sm text-ink hover:bg-lilac-50 hover:text-navy-700">
+                        <Link href={it.href} onClick={() => setOpenMenu(null)} aria-current={isCurrent(it.href, pathname, search) ? "page" : undefined}
+  className={`flex items-center gap-3 border-l-4 py-2.5 pl-4 pr-5 text-sm hover:bg-lilac-50 hover:text-navy-700 ${isCurrent(it.href, pathname, search) ? "border-lilac-500 bg-lilac-50 font-semibold text-navy-700" : "border-transparent text-ink"}`}>
   {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
   {it.label}
 </Link>
@@ -193,16 +224,16 @@ export default function Header({ departments, services }: { departments: Dept[];
       {/* MOBILE PANEL */}
       {mobileOpen && (
         <div className="max-h-[75vh] overflow-y-auto border-t border-mist bg-white px-4 pb-4 lg:hidden">
-          {MENUS.map(m => (
-            <details key={m.label} className="border-b border-mist">
-              <summary className={`flex cursor-pointer list-none items-center justify-between py-3 font-medium ${m.highlight ? "font-semibold text-red-700" : "text-navy-700"}`}>
+          {MENUS.map((m, i) => (
+            <details key={m.label} open={i === activeIdx} className="border-b border-mist">
+              <summary className={`flex cursor-pointer list-none items-center justify-between py-3 font-medium ${i === activeIdx ? "-ml-3 border-l-4 border-lilac-500 pl-2 font-bold" : ""} ${m.highlight ? "font-semibold text-red-700" : "text-navy-700"}`}>
                 <span className="flex items-center gap-3"><m.icon size={18} strokeWidth={1.8} aria-hidden="true" />{m.label}</span> <Chevron />
               </summary>
               <ul className="pb-2 pl-3">
                 {m.items.map(it => it.heading ? (
                   <li key={it.label} className="pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
                 ) : (
-                  <li key={it.href}><Link href={it.href} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 py-2 text-sm">
+                  <li key={it.href}><Link href={it.href} onClick={() => setMobileOpen(false)} aria-current={isCurrent(it.href, pathname, search) ? "page" : undefined} className={`flex items-center gap-3 py-2 text-sm ${isCurrent(it.href, pathname, search) ? "font-bold text-navy-700" : ""}`}>
   {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
   {it.label}
 </Link></li>
