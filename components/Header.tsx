@@ -14,7 +14,7 @@ import NabhSeal from "@/components/NabhSeal";
 import type { Dept, ServiceItem } from "@/lib/data";
 
 // TODO: replace with the hospital's real numbers.
-const EMERGENCY = { label: "Emergency", tel: "+910000000000", display: "+91 00000 00000", icon: Phone };
+const EMERGENCY = { label: "Emergency", tel: "+919376266610", display: "+91 93762 66610", icon: Phone };
 const AMBULANCE = { label: "Ambulance", tel: "+910000000001", display: "+91 00000 00001", icon: Ambulance };
 
 type MenuItem = { label: string; href: string; heading?: boolean; icon?: IconType };

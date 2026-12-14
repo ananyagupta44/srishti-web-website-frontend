@@ -37,7 +37,6 @@ function make(name: string, label: string): IconType {
 
 export const Ambulance = make("ambulance", "Ambulance");
 export const ArrowRight = make("arrow-right", "ArrowRight");
-export const ArrowLeft = make("arrow-left", "ArrowLeft");
 export const BedDouble = make("bed-alt", "BedDouble");
 export const Building2 = make("building", "Building2");
 export const Calculator = make("calculator", "Calculator");
@@ -85,3 +84,6 @@ export const Megaphone = make("megaphone", "Megaphone");
 export const Quote = make("comment-quote", "Quote");
 export const PlayCircle = make("play-circle", "PlayCircle");
 export const Users = make("users", "Users");
+export const ArrowLeft = make("arrow-left", "ArrowLeft");
+export const Lock = make("lock-alt", "Lock");
+export const Package = make("package", "Package");

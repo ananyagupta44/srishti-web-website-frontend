@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
 import BookingWizard from "@/components/booking/BookingWizard";
-import { getDepartments, getDoctors, getServices } from "@/lib/data";
+import { getDepartments, getDoctors } from "@/lib/data";
+import { getServicesByIds } from "@/lib/serviceSearch";
 import { connection } from "next/server";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Book an appointment | Srishti Hospital" };
+export const metadata: Metadata = { title: "Request an appointment | Srishti Hospital" };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function BookPage({ searchParams }: { searchParams: SP }) {
- 
   await connection(); // render at request time, so the current date is allowed
-  const nonce = Date.now(); 
+  const nonce = Date.now();
   const sp = await searchParams;
-  const [departments, doctors, services] = await Promise.all([getDepartments(), getDoctors(), getServices()]);
+
+  // The catalogue has 1000+ tests and treatments, so it is NOT loaded here. Only the one service named in
+  // the link (?service=) is fetched; the wizard searches the rest on the server as the visitor types.
+  const serviceId = one(sp.service);
+  const [departments, doctors, picked] = await Promise.all([
+    getDepartments(), getDoctors(), serviceId ? getServicesByIds([serviceId]) : Promise.resolve([]),
+  ]);
 
   // Next 10 days in India time. Computed here (after the request is known) rather than in the browser.
   const ist = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
@@ -23,9 +29,9 @@ export default async function BookPage({ searchParams }: { searchParams: SP }) {
 
   return (
     <BookingWizard
-     key={nonce}
-      departments={departments} doctors={doctors} services={services} dates={dates}
-      init={{ type: one(sp.type), department: one(sp.department), doctor: one(sp.doctor), service: one(sp.service), date: one(sp.date), time: one(sp.time) }}
+      key={nonce}
+      departments={departments} doctors={doctors} initialService={picked[0] ?? null} dates={dates}
+      init={{ type: one(sp.type), department: one(sp.department), doctor: one(sp.doctor), service: serviceId, date: one(sp.date), time: one(sp.time) }}
     />
   );
 }

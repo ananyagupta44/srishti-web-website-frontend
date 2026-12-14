@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Reveal from "../../components/Reveal";
 import Facilities from "./Facilities";
+import InsurancePartners from "@/components/InsurancePartners";
 
 export const metadata: Metadata = {
   title: "About us | Srishti Hospital",
@@ -185,6 +186,8 @@ export default function AboutPage() {
 
         <Facilities />
       </section>
+
+      <InsurancePartners />
 
       {/* Vision */}
       <section

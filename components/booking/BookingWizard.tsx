@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, Check, FlaskConical, HeartPulse, House, Lock, Package, Phone, Stethoscope, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, FlaskConical, HeartPulse, House, Lock, Phone, Stethoscope, type IconType } from "@/components/icons";
 import DoctorAvatar from "@/components/DoctorAvatar";
 import Ticket from "./Ticket";
+import ServicePicker from "./ServicePicker";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError } from "@/lib/api";
 import { fmtDay, fmtTime, fmtWeekday, istDate, istTime } from "@/lib/format";
@@ -15,12 +16,12 @@ type Kind = "DOCTOR" | "TEST" | "TREATMENT";
 interface Init { type?: string; department?: string; doctor?: string; service?: string; date?: string; time?: string }
 
 
-const KINDS: { id: Kind; title: string; text: string; icon: LucideIcon }[] = [
+const KINDS: { id: Kind; title: string; text: string; icon: IconType }[] = [
   { id: "DOCTOR", title: "See a doctor", text: "Consult a specialist in person", icon: Stethoscope },
   { id: "TEST", title: "Get a test", text: "Tests, scans and health packages", icon: FlaskConical },
   { id: "TREATMENT", title: "Plan a treatment", text: "Procedures and treatments", icon: HeartPulse },
 ];
-const STEPS = ["Need", "Choose", "When", "Confirm"];
+const STEPS = ["Need", "Choose", "When", "Request"];
 // Preferred times offered for tests and treatments (the API has no slot list for these). Edit to match the hospital.
 const TEST_HOURS = ["07:00", "08:00", "09:00", "10:00", "11:00"];
 
@@ -58,8 +59,10 @@ function LoginBox({ href, title, text }: { href: string; title: string; text: st
   );
 }
 
-export default function BookingWizard({ departments, doctors, services, consultations = [], dates, init }: {
-  departments: Dept[]; doctors: Doctor[]; services: ServiceItem[]; consultations?: ServiceItem[]; dates: string[]; init: Init;
+// `initialService` is the one service named in the link (?service=). The full catalogue is never sent to the browser:
+// ServicePicker searches it on the server, 20 results at a time.
+export default function BookingWizard({ departments, doctors, initialService = null, dates, init }: {
+  departments: Dept[]; doctors: Doctor[]; initialService?: ServiceItem | null; dates: string[]; init: Init;
 }) {
   const { user, loading: authLoading } = useAuth();
   const uid = user?.id;
@@ -67,7 +70,7 @@ export default function BookingWizard({ departments, doctors, services, consulta
 
   // Prefill from the URL (doctor profile, department pages and banners all link here with params)
   const doc0 = doctors.find(d => String(d.id) === init.doctor);
-  const svc0 = services.find(s => String(s.id) === init.service);
+  const svc0 = initialService ?? undefined;
   // A health package is handled under "test"
   const type0: Kind | null = doc0 ? "DOCTOR" : svc0 ? (svc0.type === "TREATMENT" ? "TREATMENT" : "TEST")
     : (["DOCTOR", "TEST", "TREATMENT"] as string[]).includes(init.type ?? "") ? (init.type as Kind) : null;
@@ -76,7 +79,8 @@ export default function BookingWizard({ departments, doctors, services, consulta
   const [type, setType] = useState<Kind | null>(type0);
   const [dept, setDept] = useState(init.department ?? "");
   const [doctorId, setDoctorId] = useState(doc0 ? String(doc0.id) : "");
-  const [serviceId, setServiceId] = useState(svc0 ? String(svc0.id) : "");
+  const [service, setService] = useState<ServiceItem | null>(svc0 ?? null);
+  const [testTab, setTestTab] = useState<"TEST" | "PACKAGE">(svc0?.type === "PACKAGE" ? "PACKAGE" : "TEST");
   const [date, setDate] = useState(init.date ?? "");
   const [time, setTime] = useState(init.time ?? "");
   const [mode, setMode] = useState<"hospital" | "home">("hospital");
@@ -91,7 +95,6 @@ export default function BookingWizard({ departments, doctors, services, consulta
   const router = useRouter();
 
   const doctor = doctors.find(d => String(d.id) === doctorId);
-  const service = services.find(s => String(s.id) === serviceId);
   const isPkg = service?.type === "PACKAGE";
   const home = type === "TEST" && mode === "home" && !isPkg; // packages include scans, so no home collection
   // The API wants a serviceId when booking a doctor: use a consultation service from the doctor's department
@@ -119,20 +122,20 @@ useEffect(() => {
   }, [days]);
 
   function pickType(k: Kind) {
-    if (k !== type) { setDoctorId(""); setServiceId(""); setDate(""); setTime(""); setDays(null); }
+    if (k !== type) { setDoctorId(""); setService(null); setDate(""); setTime(""); setDays(null); }
     setType(k); setStep(1);
   }
 
   const canNext = [
     !!type,
-    type === "DOCTOR" ? !!doctorId : !!serviceId,
+    type === "DOCTOR" ? !!doctorId : !!service,
     type === "DOCTOR" ? !!date && !!time : isPkg ? !!date : !!date && !!time && (!home || address.trim().length >= 10),
   ][step] ?? false;
 
   const qs = new URLSearchParams();
   if (type) qs.set("type", type);
   if (doctorId) qs.set("doctor", doctorId);
-  if (serviceId) qs.set("service", serviceId);
+  if (service) qs.set("service", String(service.id));
   if (date) qs.set("date", date);
   if (time) qs.set("time", time);
   const loginHref = `/login?next=${encodeURIComponent(`/appointments/new?${qs}`)}`;
@@ -187,7 +190,7 @@ useEffect(() => {
     { label: "Date", value: date ? `${fmtWeekday(date)}, ${fmtDay(date)}` : undefined },
     { label: "Time", value: isPkg ? (date ? "We will call you" : undefined) : time ? fmtTime(time) : undefined },
     { label: "Place", value: type ? (home ? "Home collection" : "Srishti Hospital, Jagatpura") : undefined },
-    ...(done ? [{ label: "Status", value: done.enquiry ? "Enquiry received" : "Confirmed" }] : []),
+    ...(done ? [{ label: "Status", value: done.enquiry ? "Enquiry received" : "Waiting for confirmation" }] : []),
   ];
 
   const heading = [
@@ -198,10 +201,6 @@ useEffect(() => {
   ][step];
 
   const visibleDoctors = doctors.filter(d => !dept || String(d.departmentId) === dept);
-  // Under "test", health packages are listed first
-  const serviceList = services
-    .filter(s => (type === "TEST" ? s.type === "TEST" || s.type === "PACKAGE" : s.type === type))
-    .sort((a, b) => Number(b.type === "PACKAGE") - Number(a.type === "PACKAGE"));
   const selectedDay = days?.find(d => d.date === date);
   const skeleton = (
     <div role="status" className="flex gap-3" aria-label="Checking available times">
@@ -218,11 +217,11 @@ useEffect(() => {
         <div className="min-w-0">
           {done ? (
             <div role="status" className="animate-rise">
-              <h1 className="font-display text-6xl font-bold leading-none md:text-7xl">{done.enquiry ? "Enquiry sent." : "You are booked."}</h1>
+              <h1 className="font-display text-6xl font-bold leading-none md:text-7xl">{done.enquiry ? "Enquiry sent." : "Request sent."}</h1>
               <p className="mt-5 max-w-lg text-lg text-white/80">
                 {done.enquiry
                   ? "Our reception team will contact you to arrange your health package."
-                  : `Confirmed for ${when}. You can see or cancel it any time under My appointments.`}
+                  : `We have received your request for ${when}. Our team will confirm it. You can follow it or cancel it any time under My appointments.`}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
   {done.enquiry
@@ -298,24 +297,17 @@ useEffect(() => {
                   </>
                 )}
                 {step === 1 && type !== "DOCTOR" && (
-                  serviceList.length === 0 ? (
-                    <p className="text-white/70">We could not load the list right now. Please call us to book.</p>
-                  ) : (
-                    <ul className="grid max-h-[460px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-                      {serviceList.map(s => (
-                        <li key={s.id}>
-                          <button aria-pressed={serviceId === String(s.id)} onClick={() => { setServiceId(String(s.id)); setTime(""); }}
-                            className={`${opt(serviceId === String(s.id))} flex w-full items-center gap-3`}>
-                            {s.type === "PACKAGE" ? <Package size={24} aria-hidden="true" className="shrink-0" />
-                              : type === "TEST" ? <FlaskConical size={24} aria-hidden="true" className="shrink-0" />
-                              : <HeartPulse size={24} aria-hidden="true" className="shrink-0" />}
-                            <span className="min-w-0 font-display text-2xl font-bold leading-tight">{s.name}</span>
-                            {s.price != null && s.type === "PACKAGE" && <span className="ml-auto shrink-0 text-sm font-semibold">₹{s.price.toLocaleString("en-IN")}</span>}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )
+                  <>
+                    {type === "TEST" && (
+                      <div role="group" aria-label="Tests or health packages" className="mb-5 flex gap-2">
+                        {([["TEST", "Tests"], ["PACKAGE", "Health packages"]] as const).map(([k, label]) => (
+                          <button key={k} onClick={() => { if (k !== testTab) { setTestTab(k); setService(null); setTime(""); } }} aria-pressed={testTab === k} className={chip(testTab === k)}>{label}</button>
+                        ))}
+                      </div>
+                    )}
+                    <ServicePicker tone="dark" type={type === "TEST" ? testTab : "TREATMENT"} departments={departments}
+                      selected={service ? [service] : []} onChange={next => { setService(next[0] ?? null); setTime(""); }} />
+                  </>
                 )}
 
                 {/* STEP 3: when */}
@@ -393,7 +385,7 @@ useEffect(() => {
                     </label>
                     <p className="mt-3 text-sm text-white/70">
                       {isPkg ? "This sends an enquiry. Our reception team will contact you to arrange your package."
-                        : "Your booking is confirmed as soon as you send it. You can cancel it from your account."}
+                        : "This sends a request. Our team will confirm your time, and you can follow it or cancel it under My appointments."}
                     </p>
 
                     {error && <p role="alert" className="mt-5 rounded-xl bg-red-100 p-3 text-sm font-medium text-red-800">{error}</p>}
@@ -401,7 +393,7 @@ useEffect(() => {
                     {authLoading ? null : user ? (
                       <button onClick={submit} disabled={busy || !isPatient}
                         className="mt-6 inline-flex items-center gap-2 rounded-full bg-lilac-500 px-9 py-4 text-lg font-semibold text-navy-900 transition hover:bg-lilac-200 disabled:opacity-60">
-                        {busy ? "Sending…" : isPkg ? "Send enquiry" : "Confirm booking"} {!busy && <ArrowRight size={20} aria-hidden="true" />}
+                        {busy ? "Sending…" : isPkg ? "Send enquiry" : "Send request"} {!busy && <ArrowRight size={20} aria-hidden="true" />}
                       </button>
                     ) : (
                       <div className="mt-6"><LoginBox href={loginHref} title="Log in to continue" text="Your choices are saved. You will come straight back here." /></div>
@@ -428,7 +420,7 @@ useEffect(() => {
           )}
         </div>
 
-        <Ticket rows={rows} patient={user?.name} sent={!!done} stamp={done?.enquiry ? "Enquiry sent" : "Confirmed"} />
+        <Ticket rows={rows} patient={user?.name} sent={!!done} stamp={done?.enquiry ? "Enquiry sent" : "Requested"} />
       </div>
     </section>
   );

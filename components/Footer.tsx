@@ -45,7 +45,7 @@ export default function Footer({ departments }: { departments: Dept[] }) {
             <h2 className={heading}>Visit us</h2>
             <address className="mt-3 text-[15px] not-italic leading-relaxed text-ink/80">
               Srishti Hospital<br />Jaipur, Rajasthan<br />
-              <a href="tel:+910000000000" className="hover:text-lilac-600">+91 00000 00000</a><br />
+              <a href="tel:+919376266610" className="hover:text-lilac-600">+91 93762 66610</a><br />
               <a href="mailto:info@srishtihospital.example" className="hover:text-lilac-600">info@srishtihospital.example</a>
             </address>
             <p className="mt-4 text-sm font-semibold text-navy-700">OPD hours</p>
@@ -62,8 +62,8 @@ export default function Footer({ departments }: { departments: Dept[] }) {
             <h2 className={heading}>Download our app</h2>
             <div className="mt-4 space-y-3">
               <StoreButtons/>
-              <a href="tel:+910000000000" className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700">
-                Emergency 0141-4390000
+              <a href="tel:+919376266610" className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700">
+                Emergency +919376266610
               </a>
             </div>
           </div>
