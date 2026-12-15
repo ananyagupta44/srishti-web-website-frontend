@@ -36,6 +36,13 @@ function make(name: string, label: string): IconType {
 }
 
 export const Ambulance = make("ambulance", "Ambulance");
+export const Ban = make("ban", "Ban");
+export const CalendarPlus = make("calendar-plus", "CalendarPlus");
+export const CalendarX = make("calendar-xmark", "CalendarX");
+export const PhoneCall = make("phone-call", "PhoneCall");
+export const CheckCircle2 = make("check-circle", "CheckCircle2");
+export const HeartHandshake = make("hand-holding-heart", "HeartHandshake");
+export const Sparkles = make("sparkles", "Sparkles");
 export const ArrowRight = make("arrow-right", "ArrowRight");
 export const BedDouble = make("bed-alt", "BedDouble");
 export const Building2 = make("building", "Building2");

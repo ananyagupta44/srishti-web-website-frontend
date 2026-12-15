@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
 
@@ -74,6 +74,7 @@ export default function HospitalAtAGlance({
   const [activeIndex, setActiveIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState(0); // the slide that is fading out behind the new one
   const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null); // for swiping on phones
   const total = SLIDES.length;
 
   const active = SLIDES[activeIndex];
@@ -104,7 +105,7 @@ export default function HospitalAtAGlance({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative isolate overflow-hidden bg-white py-16 text-white md:pb-10 md:pt-40"
+      className="relative isolate overflow-hidden bg-white py-10 text-white md:pb-10 md:pt-28 lg:pt-40"
     >
       {/* Blurred photo background. The new slide fades in over the one before it. */}
       {/* Blurred hospital photo background */}
@@ -159,40 +160,40 @@ export default function HospitalAtAGlance({
 
       <div className="relative z-10 mx-auto w-full max-w-none">
         {/* Heading */}
-        <div className="mb-12 grid items-center gap-8 px-6 md:mb-16 md:grid-cols-2 md:px-12 lg:px-20">
-          <div className="flex items-start gap-6">
-            <span className="mt-7 hidden h-px w-16 shrink-0 bg-lilac-600 md:block" />
+        <div className="mb-8 grid items-center gap-5 px-4 sm:px-6 md:mb-12 md:grid-cols-2 md:gap-8 md:px-12 lg:mb-16 lg:px-20">
+          <div className="flex items-start gap-4 lg:gap-6">
+            <span className="mt-5 hidden h-px w-12 shrink-0 bg-lilac-600 md:block lg:mt-7 lg:w-16" />
             <h2
               id="glance-title"
-              className="font-display text-xl font-normal leading-[1.15] tracking-tight text-navy-700 md:text-6xl"
+              className="font-display text-2xl font-normal leading-[1.15] tracking-tight text-navy-700 sm:text-3xl md:text-4xl lg:text-5xl"
             >
               Hospital at a glance
             </h2>
           </div>
 
-          <div className="max-w-xl md:ml-auto">
-            <p className="text-base leading-relaxed text-navy-700 md:text-lg">
+          <div className="max-w-xl rounded-2xl bg-white/75 p-4 backdrop-blur-sm md:ml-auto md:bg-transparent md:p-0 md:backdrop-blur-none">
+            <p className="text-sm leading-relaxed text-navy-700 md:text-base lg:text-lg">
               Discover the spaces, people and facilities that make Srishti Hospital a place for
               trusted, compassionate healthcare.
             </p>
-            <p className="mt-5 text-s uppercase tracking-[0.2em] text-lilac-600 font-bold">
-              {departmentCount} Departments
-              <span className="mx-3 text-lilac-600">|</span>
-              {doctorCount} Doctors
-              <span className="mx-3 text-lilac-600">|</span>
-              100 Beds
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.12em] text-lilac-600 sm:text-xs sm:tracking-[0.2em] lg:mt-5">
+              <span>{departmentCount} Departments</span>
+              <span aria-hidden="true">|</span>
+              <span>{doctorCount} Doctors</span>
+              <span aria-hidden="true">|</span>
+              <span>100 Beds</span>
             </p>
           </div>
         </div>
 
         {/* Three-panel carousel */}
-        <div className="grid grid-cols-1 items-center gap-5 md:grid-cols-[1fr_2.1fr_1fr] md:gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 items-center gap-4 px-4 md:grid-cols-[1fr_2.1fr_1fr] md:gap-4 md:px-0 lg:gap-8">
           {/* Previous panel */}
           <button
             type="button"
             onClick={goPrevious}
             aria-label="Previous image"
-            className="group relative hidden h-[360px] overflow-hidden border border-white/100 bg-navy-900/30 text-left md:block"
+            className="group relative hidden h-[260px] overflow-hidden border border-white/100 bg-navy-900/30 text-left md:block lg:h-[360px]"
           >
             <img
   src={previous.src}
@@ -201,17 +202,24 @@ export default function HospitalAtAGlance({
   style={{ filter: "blur(3px)", transform: "scale(1.08)" }}
 />
             <div className="absolute inset-0 bg-navy-900/25 transition-colors group-hover:bg-navy-900/35" />
-            <span className="absolute left-6 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/10 text-white backdrop-blur-sm transition group-hover:bg-white group-hover:text-navy-700">
+            <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/10 text-white backdrop-blur-sm transition group-hover:bg-white group-hover:text-navy-700 lg:left-6 lg:h-12 lg:w-12 lg:translate-x-0">
               <ArrowLeft size={22} />
             </span>
-            <span className="absolute inset-x-5 top-1/2 -translate-y-1/2 text-center font-display text-lg uppercase text-white">
+            <span className="absolute inset-x-5 top-1/2 hidden -translate-y-1/2 text-center font-display text-lg uppercase text-white lg:block">
               {previous.label}
             </span>
           </button>
 
           {/* Centre panel */}
-          <div className="flex min-w-0 flex-col bg-white shadow-2xl shadow-black/40">
-            <div className="relative h-[280px] overflow-hidden sm:h-[400px] md:h-[420px]">
+          <div className="flex min-w-0 flex-col bg-white shadow-2xl shadow-black/40"
+            onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+            onTouchEnd={e => {
+              if (touchX.current == null) return;
+              const dx = e.changedTouches[0].clientX - touchX.current;
+              touchX.current = null;
+              if (Math.abs(dx) > 40) go(activeIndex + (dx < 0 ? 1 : -1));
+            }}>
+            <div className="relative h-[210px] overflow-hidden sm:h-[320px] md:h-[360px] lg:h-[420px]">
               <img
                 key={active.src}
                 src={active.src}
@@ -220,13 +228,13 @@ export default function HospitalAtAGlance({
               />
             </div>
 
-            <div className="flex min-h-[175px] flex-col items-center justify-center px-6 py-7 text-center md:px-12">
-              <p className="font-display text-lg uppercase text-navy-700 md:text-xl">{active.title}</p>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/75 md:text-base">
+            <div className="flex min-h-[150px] flex-col items-center justify-center px-5 py-5 text-center md:min-h-[165px] md:px-12 md:py-6 lg:min-h-[175px] lg:py-7">
+              <p className="font-display text-sm uppercase text-navy-700 sm:text-base md:text-lg lg:text-xl">{active.title}</p>
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink/75 sm:text-sm md:mt-3 md:text-base">
                 {active.description}
               </p>
 
-              <div className="mt-6 flex items-center gap-2">
+              <div className="mt-3 flex items-center md:mt-5">
                 {SLIDES.map((slide, index) => (
                   <button
                     key={slide.src}
@@ -234,10 +242,12 @@ export default function HospitalAtAGlance({
                     onClick={() => go(index)}
                     aria-label={`Show ${slide.label}`}
                     aria-current={index === activeIndex ? "true" : undefined}
-                    className={`h-[3px] rounded-full transition-all duration-500 ${
-                      index === activeIndex ? "w-9 bg-lilac-600" : "w-4 bg-navy-700/20 hover:bg-navy-700/50"
-                    }`}
-                  />
+                    className="group/dot p-2"
+                  >
+                    <span className={`block h-[3px] rounded-full transition-all duration-500 ${
+                      index === activeIndex ? "w-9 bg-lilac-600" : "w-4 bg-navy-700/20 group-hover/dot:bg-navy-700/50"
+                    }`} />
+                  </button>
                 ))}
               </div>
             </div>
@@ -248,7 +258,7 @@ export default function HospitalAtAGlance({
             type="button"
             onClick={goNext}
             aria-label="Next image"
-            className="group relative hidden h-[360px] overflow-hidden border border-white/100 bg-navy-900/30 text-left md:block"
+            className="group relative hidden h-[260px] overflow-hidden border border-white/100 bg-navy-900/30 text-left md:block lg:h-[360px]"
           >
             <img
   src={next.src}
@@ -257,17 +267,17 @@ export default function HospitalAtAGlance({
   style={{ filter: "blur(3px)", transform: "scale(1.08)" }}
 />
             <div className="absolute inset-0 bg-navy-900/25 transition-colors group-hover:bg-navy-900/35" />
-            <span className="absolute right-6 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/10 text-white backdrop-blur-sm transition group-hover:bg-white group-hover:text-navy-700">
+            <span className="absolute right-1/2 top-1/2 flex h-10 w-10 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-white/70 bg-white/10 text-white backdrop-blur-sm transition group-hover:bg-white group-hover:text-navy-700 lg:right-6 lg:h-12 lg:w-12 lg:translate-x-0">
               <ArrowRight size={22} />
             </span>
-            <span className="absolute inset-x-5 top-1/2 -translate-y-1/2 text-center font-display text-lg uppercase text-white">
+            <span className="absolute inset-x-5 top-1/2 hidden -translate-y-1/2 text-center font-display text-lg uppercase text-white lg:block">
               {next.label}
             </span>
           </button>
         </div>
 
         {/* Mobile navigation */}
-        <div className="mt-6 flex justify-center gap-4 md:hidden">
+        <div className="mt-4 flex justify-center gap-4 md:hidden">
           <button
             type="button"
             onClick={goPrevious}
@@ -287,7 +297,7 @@ export default function HospitalAtAGlance({
         </div>
 
         {/* Bottom link */}
-        <div className="mt-10 flex justify-center">
+        <div className="mt-6 flex justify-center md:mt-10">
           <Link
             href="/about"
             className="border-b border-lilac-500 pb-2 text-xs uppercase tracking-[0.2em] text-navy-700 transition hover:border-navy-700 hover:text-navy-800"

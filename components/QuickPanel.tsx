@@ -17,13 +17,13 @@ export default function QuickPanel({ departments }: { departments: Dept[] }) {
   }`;
 
   return (
-    <div className="relative z-10 mx-auto -mt-20 max-w-6xl px-4">
+    <div className="relative z-20 mx-auto max-w-6xl px-4 md:-mb-24 md:-mt-24">
       <div role="tablist" className="flex overflow-hidden rounded-t-2xl">
         <button role="tab" aria-selected={tab === "book"} onClick={() => setTab("book")} className={tabCls("book")}>Book appointment</button>
         <button role="tab" aria-selected={tab === "find"} onClick={() => setTab("find")} className={tabCls("find")}>Find a doctor</button>
       </div>
 
-      <div className="rounded-b-2xl rounded-tr-2xl bg-navy-700 p-6 shadow-xl">
+      <div className="rounded-b-2xl rounded-tr-2xl bg-navy-700 p-6 shadow-2xl ring-1 ring-white/10">
         {tab === "book" ? (
           <form action="/appointments/new" className="grid items-end gap-4 md:grid-cols-4">
             <div>

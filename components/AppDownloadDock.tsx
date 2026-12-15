@@ -2,10 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Smartphone, X } from "@/components/icons";
 import { AppleLogo, PlayLogo } from "./StoreLogos";
+import { APP_STORE_URL, PLAY_STORE_URL } from "./appLinks";
 
-// TODO: replace "#" with the real store links.
-const APP_STORE_URL = "#";
-const PLAY_STORE_URL = "#";
 
 const CSS = `
 @keyframes dock-nudge{0%,80%,100%{transform:translateX(0)}88%{transform:translateX(-7px)}94%{transform:translateX(0)}97%{transform:translateX(-4px)}}
@@ -28,13 +26,13 @@ export default function AppDownloadDock() {
 
   return (
     <aside ref={ref} aria-label="Download the Srishti Hospital app"
-      className="fixed right-0 top-[71%] z-40 flex -translate-y-1/2 items-stretch print:hidden"
+      className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 items-stretch print:hidden"
       onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <style>{CSS}</style>
 
       <div inert={!open}
-        className={`overflow-hidden transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? "max-w-[20rem] opacity-100" : "max-w-0 opacity-0"}`}>
-        <div className="relative w-72 overflow-hidden rounded-l-3xl bg-white shadow-[0_16px_48px_rgba(13,69,128,0.4)] ring-1 ring-navy-700/10">
+        className={`overflow-hidden transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? "max-w-[min(20rem,82vw)] opacity-100" : "max-w-0 opacity-0"}`}>
+        <div className="relative w-[min(18rem,78vw)] overflow-hidden rounded-l-3xl bg-white shadow-[0_16px_48px_rgba(13,69,128,0.4)] ring-1 ring-navy-700/10">
           <div className="bg-gradient-to-r from-navy-900 via-navy-700 to-lilac-600 px-5 pb-4 pt-5 text-white">
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-3 rounded-full p-1 text-white/70 hover:bg-white/15 hover:text-white"><X size={16} aria-hidden="true" /></button>
             <p className="font-display text-2xl font-bold leading-tight">Get the Srishti app</p>
@@ -57,9 +55,9 @@ export default function AppDownloadDock() {
 
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="Get the app"
         style={{ animation: "dock-nudge 6s ease-in-out infinite, dock-glow 2.8s ease-in-out infinite" }}
-        className="dock-tab flex flex-col items-center gap-2.5 rounded-l-2xl bg-gradient-to-b from-lilac-500 via-lilac-600 to-navy-700 px-2 py-3 text-white outline-none ring-1 ring-white/30 transition-[filter] hover:brightness-110 focus-visible:ring-4 focus-visible:ring-navy-900">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/40"><Smartphone size={20} aria-hidden="true" /></span>
-        <span className="text-base font-bold tracking-wide [writing-mode:vertical-rl]">Get the app</span>
+        className="dock-tab flex flex-col items-center gap-2.5 rounded-l-2xl bg-gradient-to-b from-lilac-500 via-lilac-600 to-navy-700 px-2 py-3.5 text-white outline-none sm:px-3 sm:py-5 ring-1 ring-white/30 transition-[filter] hover:brightness-110 focus-visible:ring-4 focus-visible:ring-navy-900">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/40 sm:h-9 sm:w-9"><Smartphone size={20} aria-hidden="true" /></span>
+        <span className="hidden text-base font-bold tracking-wide [writing-mode:vertical-rl] sm:block">Get the app</span>
       </button>
     </aside>
   );

@@ -4,7 +4,8 @@ import Specialities from "@/components/Specialities";
 import Services from "@/components/Services";
 import Awards from "@/components/Awards";
 import OffersBar from "@/components/OffersBar";
-import HospitalAtAGlance from "../components/HospitalAtAGlance";
+import InsurancePartners from "@/components/InsurancePartners";
+import HospitalAtAGlance from "@/components/HospitalAtAGlance";
 import WhySrishti from "@/components/WhySrishti";
 import DoctorsShowcase from "@/components/DoctorsShowcase";
 import PatientStoriesSection from "./PatientStoriesSection";
@@ -12,7 +13,7 @@ import BlogsSection from "./BlogsSection";
 import FaqTeaser from "@/components/FaqTeaser";
 import EmergencyBand from "@/components/EmergencyBand";
 import { getDepartments, getDoctors, getFaqs } from "@/lib/data";
-import InsurancePartners from "@/components/InsurancePartners";
+
 export default async function Home() {
   const [departments, doctors, faqs] = await Promise.all([getDepartments(), getDoctors(), getFaqs()]);
 
@@ -20,11 +21,12 @@ export default async function Home() {
     <>
       <OffersBar />
       <HeroCarousel />
-      <QuickPanel departments={departments} />
+      {/* hidden on phones */}
+      <div className="hidden md:block"><QuickPanel departments={departments} /></div>
       <HospitalAtAGlance departmentCount={departments.length} doctorCount={doctors.length} />
       <Specialities departments={departments} />
       <Services />
-      <InsurancePartners/>
+      <InsurancePartners />
       <WhySrishti />
       <DoctorsShowcase doctors={doctors} />
       <PatientStoriesSection />
