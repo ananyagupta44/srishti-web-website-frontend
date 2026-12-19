@@ -37,19 +37,19 @@ const SLIDES: Slide[] = [
   {
     src: "/about/general-ward.jpg",
     alt: "Srishti Hospital general ward",
-    label: "PATIENT ROOMS",
+    label: "GENERAL WARD",
     title: "COMFORT THROUGH RECOVERY",
     description: "Thoughtfully designed spaces with attentive medical and nursing care.",
   },
   {
-    src: "/about/suite-room.jpg",
+    src: "/about/suite-room.jpeg",
     alt: "Srishti Hospital suite room",
     label: "SUITE ROOMS",
     title: "COMFORT AND PRIVACY",
     description: "A peaceful environment for patients and their families.",
   },
   {
-    src: "/about/super-deluxe.jpg",
+    src: "/about/super-deluxe.jpeg",
     alt: "Srishti Hospital super deluxe room",
     label: "SUPER DELUXE",
     title: "A MORE COMFORTABLE STAY",
@@ -61,6 +61,13 @@ const SLIDES: Slide[] = [
     label: "DIAGNOSTICS",
     title: "TECHNOLOGY THAT SUPPORTS CARE",
     description: "Diagnostic facilities supporting informed clinical decisions.",
+  },
+  {
+    src: "/about/pharmacy.jpeg",
+    alt: "Srishti Hospital in-house pharmacy",
+    label: "PHARMACY",
+    title: "24/7 IN-HOUSE PHARMACY",
+    description: "Reliable access to prescribed medicines and essentials right when you need them.",
   },
 ];
 

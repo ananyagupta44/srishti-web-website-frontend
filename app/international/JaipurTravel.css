@@ -1,0 +1,30 @@
+.jaipur-ticket {
+  /* Punch out both ends of the perforation above the 4rem footer. */
+  mask: radial-gradient(circle at 0 calc(100% - 4rem), transparent 9px, black 10px),
+        radial-gradient(circle at 100% calc(100% - 4rem), transparent 9px, black 10px);
+  mask-composite: intersect;
+}
+
+.jaipur-plane {
+  offset-path: path("M12 92 Q180 -38 370 76");
+  offset-distance: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .jaipur-flight {
+      view-timeline-name: --jaipur-flight;
+    }
+
+    .jaipur-plane {
+      animation: jaipur-fly linear both;
+      animation-timeline: --jaipur-flight;
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
+@keyframes jaipur-fly {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}

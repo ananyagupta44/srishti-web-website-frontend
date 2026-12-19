@@ -3,7 +3,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ResourceManager, { type Config } from "@/components/admin/ResourceManager";
 import Chip from "@/components/admin/Chip";
-import { api } from "@/lib/api";
+import DoctorAvatar from "@/components/DoctorAvatar";
+import DoctorPhoto, { prepareDoctor } from "./DoctorPhoto";
 import { pretty, useOptions } from "@/lib/admin";
 
 interface Doc { id: number; name: string; specialization?: string; qualification?: string; experience?: number; departmentId?: number; departmentName?: string; userId?: number; imageUrl?: string }
@@ -14,7 +15,7 @@ const norm = (r: any): Doc => ({
 });
 const base = (v: Record<string, string>) => ({
   name: v.name.trim(), specialization: v.specialization.trim(), qualification: v.qualification.trim() || undefined,
-  experience: v.experience ? Math.round(Number(v.experience)) : undefined, departmentId: Number(v.departmentId),
+  experience: v.experience ? Math.round(Number(v.experience)) : undefined, departmentId: Number(v.departmentId), imageUrl: v.imageUrl || undefined,
 });
 
 export default function Page() {
@@ -24,7 +25,7 @@ export default function Page() {
     title: "Doctors", subtitle: "Doctor profiles shown on the website. A doctor needs a linked login account to be bookable.", noun: "doctor",
     listPath: "/doctors", normalise: norm, idOf: r => r.id, sort: (a, b) => a.name.localeCompare(b.name),
     columns: [
-      { label: "Doctor", cell: r => r.name }, { label: "Speciality", cell: r => r.specialization || "—" },
+      { label: "Doctor", cell: r => <span className="flex items-center gap-3"><DoctorAvatar name={r.name} image={r.imageUrl} size={40} />{r.name}</span> }, { label: "Speciality", cell: r => r.specialization || "—" },
       { label: "Department", cell: r => pretty(r.departmentName) || "—" }, { label: "Experience", cell: r => (r.experience != null ? `${r.experience} yrs` : "—") },
       { label: "Bookable", cell: r => (r.userId ? <Chip tone="good">Linked</Chip> : <Chip tone="warn">No login account</Chip>) },
     ],
@@ -35,16 +36,12 @@ export default function Page() {
       { key: "experience", label: "Years of experience", type: "number" },
       { key: "departmentId", label: "Department", type: "select", required: true, options: depts ?? [] },
       { key: "userId", label: "Login account", type: accounts && accounts.length ? "select" : "number", options: accounts ?? [], createOnly: true, hint: "The doctor's account from Staff & users. Without it patients cannot book this doctor online." },
-      { key: "imageUrl", label: "Photo link (optional)", placeholder: "https://…", hint: "A public image link. Photo upload is not supported by the system yet." },
     ],
-    toForm: r => ({ name: r?.name ?? "", specialization: r?.specialization ?? "", qualification: r?.qualification ?? "", experience: r?.experience != null ? String(r.experience) : "", departmentId: r?.departmentId != null ? String(r.departmentId) : "", userId: "", imageUrl: r?.imageUrl ?? "" }),
+    toForm: r => ({ name: r?.name ?? "", specialization: r?.specialization ?? "", qualification: r?.qualification ?? "", experience: r?.experience != null ? String(r.experience) : "", departmentId: r?.departmentId != null ? String(r.departmentId) : "", userId: "" }),
     createPath: "/doctors", toCreate: v => ({ ...base(v), userId: v.userId ? Number(v.userId) : undefined }),
     updatePath: r => `/doctors/${r.id}`, toUpdate: base,
-    afterSave: async (v, saved, row) => {
-      const url = v.imageUrl.trim();
-      const id = row?.id ?? (saved as { id?: number } | null)?.id;
-      if (url && url !== (row?.imageUrl ?? "") && id != null) await api(`/doctors/${id}/image`, { method: "PATCH", body: JSON.stringify({ imageUrl: url }) });
-    },
+    extraFields: row => <DoctorPhoto name={row?.name} image={row?.imageUrl} />,
+    prepare: prepareDoctor,
     deletePath: r => `/doctors/${r.id}`,
   };
   return <ResourceManager cfg={cfg} />;

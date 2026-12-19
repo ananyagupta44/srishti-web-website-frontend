@@ -6,6 +6,7 @@ import WorldMap from "./WorldMap";
 import Highlights from "./Highlights";
 import WhySrishti from "./WhySrishti";
 import Services from "./Services";
+import JaipurTravel from "./JaipurTravel";
 import Journey from "./Journey";
 import EnquiryForm from "./EnquiryForm";
 import { getDepartments } from "@/lib/data";
@@ -57,6 +58,7 @@ export default async function InternationalPage() {
 
       {/* 4. Treatment journey */}
       <Journey />
+      <JaipurTravel />
 
       {/* 5. Enquiry form */}
       <section id="enquiry" className="scroll-mt-36 bg-lilac-50 py-20">

@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["onnxruntime-node"],
+  outputFileTracingIncludes: { "/api/doctor-photos": ["./models/modnet.onnx"] },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

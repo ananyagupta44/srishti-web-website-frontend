@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartPulse,
-  House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Pill, Plane, Search, ShieldCheck, ShoppingBag, Stethoscope, Target, X, User,
+  House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Plane, Search, ShieldCheck, Stethoscope, Target, X, User,
   type IconType,
 } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
@@ -13,9 +13,7 @@ import { getDeptIcon } from "@/components/DeptIcon";
 import NabhSeal from "@/components/NabhSeal";
 import type { Dept, ServiceItem } from "@/lib/data";
 
-// TODO: replace with the hospital's real numbers.
-const EMERGENCY = { label: "Emergency", tel: "+919376266610", display: "+91 93762 66610", icon: Phone };
-const AMBULANCE = { label: "Ambulance", tel: "+910000000001", display: "+91 00000 00001", icon: Ambulance };
+const EMERGENCY = { label: "Emergency", tel: "+919376266605", display: "+91 93762 66605", icon: Phone };
 
 type MenuItem = { label: string; href: string; heading?: boolean; icon?: IconType };
 type Menu = { label: string; icon: IconType; items: MenuItem[]; highlight?: boolean };
@@ -26,7 +24,7 @@ const MENU_MATCH: Record<string, (path: string, hasType: boolean) => boolean> = 
   "Services": (p, hasType) => (p === "/services" && !hasType) || p.startsWith("/services/") || p.startsWith("/home-nursing") || p.startsWith("/insurance") || p.startsWith("/dashboard/documents"),
   "Find a doctor": p => p.startsWith("/doctors") || p.startsWith("/appointments"),
   "Tests & treatments": (p, hasType) => p === "/services" && hasType,
-  "International patients": p => p.startsWith("/international") || p.startsWith("/faq"),
+  "Srishti International Care": p => p.startsWith("/international") || p.startsWith("/faq"),
   "About us": p => ["/about", "/blogs", "/patient-stories"].some(x => p.startsWith(x)),
 };
 
@@ -61,18 +59,20 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
       { label: "By department", href: "/departments", icon: Building2 },
       { label: "Book an appointment", href: "/appointments/new", icon: CalendarDays },
     ]},
-        { label: "Tests & treatments", icon: FlaskConical, items: [
+    { label: "Tests & treatments", icon: FlaskConical, items: [
       { label: "Health check-up packages", href: "/services?type=PACKAGE", icon: ClipboardList },
       { label: "All tests", href: "/services?type=TEST", icon: FlaskConical },
       { label: "All treatments", href: "/services?type=TREATMENT", icon: HeartPulse },
       ...(tests.length ? [{ label: "Popular tests", href: "", heading: true }, ...tests] : []),
       ...(treatments.length ? [{ label: "Popular treatments", href: "", heading: true }, ...treatments] : []),
     ]},
-       { label: "International patients", icon: Globe, highlight: true, items: [
+    { label: "Srishti International Care", icon: Globe, highlight: true, items: [
       { label: "International overview", href: "/international", icon: Globe },
       { label: "Why choose Srishti", href: "/international#why", icon: ShieldCheck },
       { label: "International services", href: "/international#services", icon: ClipboardList },
       { label: "Your treatment journey", href: "/international#journey", icon: Plane },
+      { label: "Explore Jaipur", href: "/international#jaipur", icon: Building2 },
+      { label: "Airport distances & times", href: "/international#airports", icon: Plane },
       { label: "Send an enquiry", href: "/international#enquiry", icon: Mail },
       { label: "Contact & directions", href: "/international#help", icon: MapPin },
       { label: "FAQs", href: "/faq", icon: CircleHelp },
@@ -129,14 +129,31 @@ export default function Header({ departments, services }: { departments: Dept[];
     return () => { document.removeEventListener("mousedown", click); document.removeEventListener("keydown", esc); };
   }, []);
 
+  const accountHref = user?.role === "ADMIN" || user?.role === "RECEPTION" ? "/admin" : "/dashboard/appointments";
+  const accountLabel = user?.role === "ADMIN" || user?.role === "RECEPTION" ? "Admin panel" : "My account";
+  const profilePic = (user as { avatarUrl?: string | null; image?: string | null } | null)?.avatarUrl
+    || (user as { image?: string | null } | null)?.image;
+
   const authButtons = !mounted || loading ? null : user ? (
     <>
-     <>
-  <Link href={user.role === "ADMIN" || user.role === "RECEPTION" ? "/admin" : "/dashboard/appointments"} className="inline-flex items-center gap-2 rounded-full bg-lilac-200 px-4 py-1.5 text-sm font-medium text-navy-700 transition-colors hover:bg-lilac-500">
-  <User size={16} aria-hidden="true" /> {user.role === "ADMIN" || user.role === "RECEPTION" ? "Admin panel" : "My account"}
-</Link>
-  <button onClick={logout} className="rounded-full border border-navy-700 px-4 py-1.5 text-sm font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">Log out</button>
-</>
+      <Link
+        href={accountHref}
+        aria-label={accountLabel}
+        title={accountLabel}
+        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-lilac-200 text-navy-700 ring-2 ring-lilac-200 transition hover:bg-lilac-500 hover:ring-lilac-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lilac-200"
+      >
+        {profilePic ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={profilePic}
+            alt={accountLabel}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <User size={18} strokeWidth={2} aria-hidden="true" />
+        )}
+      </Link>
+      <button onClick={logout} className="rounded-full border border-navy-700 px-4 py-1.5 text-sm font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">Log out</button>
     </>
   ) : (
     <>
@@ -161,23 +178,17 @@ export default function Header({ departments, services }: { departments: Dept[];
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {[EMERGENCY, AMBULANCE].map(c => (
-            <div key={c.label} className="group relative">
-              <a href={`tel:${c.tel}`} aria-label={`${c.label}: call ${c.display}`}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-[0_4px_12px_rgba(220,38,38,0.4)] outline-none transition hover:bg-red-700 focus-visible:ring-4 focus-visible:ring-red-200">
-                <c.icon size={18} strokeWidth={2.2} aria-hidden="true" />
-              </a>
-              <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                <div className="w-60 rounded-2xl bg-white p-4 shadow-[0_14px_40px_rgba(13,69,128,0.28)] ring-1 ring-navy-700/10">
-                  <p className="text-xs font-bold uppercase tracking-wider text-red-700">{c.label}</p>
-                  <p className="mt-1 font-display text-2xl font-bold leading-tight text-navy-700">{c.display}</p>
-                  <a href={`tel:${c.tel}`} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-red-600 py-2 text-sm font-semibold text-white hover:bg-red-700">
-                    <Phone size={16} aria-hidden="true" /> Call now
-                  </a>
-                </div>
-              </div>
-            </div>
-          ))}
+          <a
+            href={`tel:${EMERGENCY.tel}`}
+            aria-label={`${EMERGENCY.label}: call ${EMERGENCY.display}`}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-red-600 px-3 text-white shadow-[0_4px_12px_rgba(220,38,38,0.4)] outline-none transition hover:bg-red-700 focus-visible:ring-4 focus-visible:ring-red-200 sm:px-4"
+          >
+            <EMERGENCY.icon size={17} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
+            <span className="hidden whitespace-nowrap text-sm font-semibold tracking-wide sm:inline">
+              {EMERGENCY.display}
+            </span>
+          </a>
+
           <div className="hidden items-center gap-2 md:flex">{authButtons}</div>
           <button onClick={() => setMobileOpen(o => !o)} aria-expanded={mobileOpen} aria-label="Toggle menu"
             className="rounded-lg p-2 text-navy-700 lg:hidden">
@@ -195,22 +206,22 @@ export default function Header({ departments, services }: { departments: Dept[];
               <li key={m.label} className="relative" onMouseEnter={() => setOpenMenu(i)} onMouseLeave={() => setOpenMenu(null)}>
                 <button onClick={() => setOpenMenu(openMenu === i ? null : i)} aria-expanded={openMenu === i}
                   aria-current={i === activeIdx ? "page" : undefined}
-                  className={`flex items-center gap-1.5 border-b-4 px-4 py-3 text-[15px] font-medium text-white transition-colors ${m.highlight
-                    ? `bg-red-600 font-semibold hover:bg-red-700 ${openMenu === i || i === activeIdx ? "bg-red-700" : ""} ${i === activeIdx ? "border-white" : "border-transparent"}`
-                    : `hover:bg-navy-900 ${openMenu === i || i === activeIdx ? "bg-navy-900" : ""} ${i === activeIdx ? "border-lilac-500" : "border-transparent"}`}`}>
-                  <m.icon size={16} strokeWidth={1.8} aria-hidden="true" /> {m.label} <Chevron open={openMenu === i} /> 
+                  className={`flex items-center gap-1.5 border-b-4 px-4 py-3 text-[15px] font-medium transition-colors ${m.highlight
+                    ? `bg-lilac-500 font-semibold text-navy-900 hover:bg-lilac-200 ${openMenu === i || i === activeIdx ? "bg-lilac-200" : ""} ${i === activeIdx ? "border-white" : "border-transparent"}`
+                    : `text-white hover:bg-navy-900 ${openMenu === i || i === activeIdx ? "bg-navy-900" : ""} ${i === activeIdx ? "border-lilac-500" : "border-transparent"}`}`}>
+                  <m.icon size={16} strokeWidth={1.8} aria-hidden="true" /> {m.label} <Chevron open={openMenu === i} />
                 </button>
                 {openMenu === i && (
-                  <ul className={`absolute left-0 top-full z-50 w-64 border-t-4 bg-white py-2 shadow-xl ${m.highlight ? "border-red-600" : "border-lilac-500"}`}>
+                  <ul className="absolute left-0 top-full z-50 w-64 border-t-4 border-lilac-500 bg-white py-2 shadow-xl">
                     {m.items.map(it => it.heading ? (
                       <li key={it.label} className="px-5 pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
                     ) : (
                       <li key={it.href}>
                         <Link href={it.href} onClick={() => setOpenMenu(null)} aria-current={isCurrent(it.href, pathname, search) ? "page" : undefined}
-  className={`flex items-center gap-3 border-l-4 py-2.5 pl-4 pr-5 text-sm hover:bg-lilac-50 hover:text-navy-700 ${isCurrent(it.href, pathname, search) ? "border-lilac-500 bg-lilac-50 font-semibold text-navy-700" : "border-transparent text-ink"}`}>
-  {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
-  {it.label}
-</Link>
+                          className={`flex items-center gap-3 border-l-4 py-2.5 pl-4 pr-5 text-sm hover:bg-lilac-50 hover:text-navy-700 ${isCurrent(it.href, pathname, search) ? "border-lilac-500 bg-lilac-50 font-semibold text-navy-700" : "border-transparent text-ink"}`}>
+                          {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
+                          {it.label}
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -226,7 +237,7 @@ export default function Header({ departments, services }: { departments: Dept[];
         <div className="max-h-[75vh] overflow-y-auto border-t border-mist bg-white px-4 pb-4 lg:hidden">
           {MENUS.map((m, i) => (
             <details key={m.label} open={i === activeIdx} className="border-b border-mist">
-              <summary className={`flex cursor-pointer list-none items-center justify-between py-3 font-medium ${i === activeIdx ? "-ml-3 border-l-4 border-lilac-500 pl-2 font-bold" : ""} ${m.highlight ? "font-semibold text-red-700" : "text-navy-700"}`}>
+              <summary className={`flex cursor-pointer list-none items-center justify-between py-3 font-medium ${i === activeIdx ? "-ml-3 border-l-4 border-lilac-500 pl-2 font-bold" : ""} ${m.highlight ? "font-semibold text-lilac-600" : "text-navy-700"}`}>
                 <span className="flex items-center gap-3"><m.icon size={18} strokeWidth={1.8} aria-hidden="true" />{m.label}</span> <Chevron />
               </summary>
               <ul className="pb-2 pl-3">
@@ -234,9 +245,9 @@ export default function Header({ departments, services }: { departments: Dept[];
                   <li key={it.label} className="pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
                 ) : (
                   <li key={it.href}><Link href={it.href} onClick={() => setMobileOpen(false)} aria-current={isCurrent(it.href, pathname, search) ? "page" : undefined} className={`flex items-center gap-3 py-2 text-sm ${isCurrent(it.href, pathname, search) ? "font-bold text-navy-700" : ""}`}>
-  {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
-  {it.label}
-</Link></li>
+                    {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
+                    {it.label}
+                  </Link></li>
                 ))}
               </ul>
             </details>

@@ -16,7 +16,7 @@ const display = Jost({ subsets: ["latin"], weight: ["300", "400", "500"], style:
 const body = Figtree({ subsets: ["latin"], variable: "--font-body-face", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Srishti Hospital | Care like a companion",
+  title: "Srishti Hospital, Jaipur",
   description: "Book appointments and access your reports at Srishti Hospital, Jaipur.",
 };
 

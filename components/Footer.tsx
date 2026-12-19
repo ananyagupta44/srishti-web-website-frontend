@@ -45,11 +45,11 @@ export default function Footer({ departments }: { departments: Dept[] }) {
             <h2 className={heading}>Visit us</h2>
             <address className="mt-3 text-[15px] not-italic leading-relaxed text-ink/80">
               Srishti Hospital<br />Jaipur, Rajasthan<br />
-              <a href="tel:+919376266610" className="hover:text-lilac-600">+91 93762 66610</a><br />
+              <a href="tel:+919376266610" className="hover:text-lilac-600">+91 93762 66605</a><br />
               <a href="mailto:info@srishtihospital.example" className="hover:text-lilac-600">info@srishtihospital.example</a>
             </address>
             <p className="mt-4 text-sm font-semibold text-navy-700">OPD hours</p>
-            <p className="text-[15px] text-ink/80">Mon to Sat, 9:00 AM to 6:00 PM</p>
+            <p className="text-[15px] text-ink/80">Mon to Sat, 10:00 AM to 4:00 PM</p>
             <p className="text-[15px] text-ink/80">Emergency: 24x7</p>
           </div>
 
@@ -63,7 +63,7 @@ export default function Footer({ departments }: { departments: Dept[] }) {
             <div className="mt-4 space-y-3">
               <StoreButtons/>
               <a href="tel:+919376266610" className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700">
-                Emergency +919376266610
+                Emergency +919376266605
               </a>
             </div>
           </div>

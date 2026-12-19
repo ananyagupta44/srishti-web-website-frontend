@@ -113,7 +113,7 @@ export default function Specialities({
           href="/departments"
           className="border-b border-lilac-500 pb-1.5 text-[11px] uppercase tracking-[0.15em] text-navy-700 transition hover:border-navy-700 hover:text-navy-800 sm:text-xs sm:tracking-[0.2em] md:pb-2"
         >
-          View all services →
+          View all specialities →
         </Link>
       </div>
 

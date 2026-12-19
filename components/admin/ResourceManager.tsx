@@ -17,6 +17,8 @@ export interface Config<T> {
   sort?: (a: T, b: T) => number; searchText?: (row: T) => string;
   columns: Column<T>[];
   fields?: Field[]; editTitle?: string; details?: (row: T) => ReactNode;
+  extraFields?: (row: T | null) => ReactNode;
+  prepare?: (v: Record<string, string>, form: FormData) => Promise<Record<string, string>>;
   toForm?: (row: T | null) => Record<string, string>;
   createPath?: string; toCreate?: (v: Record<string, string>) => unknown;
   updatePath?: (row: T) => string; updateMethod?: "PUT" | "PATCH"; toUpdate?: (v: Record<string, string>, row: T) => unknown;
@@ -94,7 +96,7 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
   }
   const visible = (cfg.fields ?? []).filter(f => (!f.createOnly || !form?.row) && (!f.editOnly || !!form?.row));
 
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!form) return;
     const missing: Record<string, string> = {};
@@ -105,10 +107,11 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
     setSaving(true); setFormError("");
     try {
       const editing = form.row;
+      const prepared = cfg.prepare ? await cfg.prepare(values, new FormData(e.currentTarget)) : values;
       const saved = editing
-        ? await api(cfg.updatePath!(editing), { method: cfg.updateMethod ?? "PUT", body: JSON.stringify(cfg.toUpdate ? cfg.toUpdate(values, editing) : values) })
-        : await api(cfg.createPath!, { method: "POST", body: JSON.stringify(cfg.toCreate ? cfg.toCreate(values) : values) });
-      if (cfg.afterSave) await cfg.afterSave(values, saved, editing);
+        ? await api(cfg.updatePath!(editing), { method: cfg.updateMethod ?? "PUT", body: JSON.stringify(cfg.toUpdate ? cfg.toUpdate(prepared, editing) : prepared) })
+        : await api(cfg.createPath!, { method: "POST", body: JSON.stringify(cfg.toCreate ? cfg.toCreate(prepared) : prepared) });
+      if (cfg.afterSave) await cfg.afterSave(prepared, saved, editing);
       setForm(null); setNotice({ ok: true, text: editing ? "Changes saved." : `${cfg.noun[0].toUpperCase()}${cfg.noun.slice(1)} added.` }); reload();
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrs(err.fields);
@@ -216,9 +219,10 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
               <button type="button" onClick={() => setForm(null)} aria-label="Close" className="rounded-full p-2 text-navy-700 hover:bg-lilac-50"><X size={20} aria-hidden="true" /></button>
             </div>
             {cfg.details && form.row && <div className="mt-5 rounded-xl bg-lilac-50 p-4 text-sm text-ink/80">{cfg.details(form.row)}</div>}
-            <div className="mt-6 grid gap-x-4 gap-y-4 sm:grid-cols-2">
+            <fieldset disabled={saving} className="mt-6 grid min-w-0 gap-x-4 gap-y-4 sm:grid-cols-2">
               {visible.map(f => <FieldInput key={f.key} f={f} value={values[f.key] ?? ""} error={errs[f.key]} onChange={v => setValues(s => ({ ...s, [f.key]: v }))} />)}
-            </div>
+              {cfg.extraFields?.(form.row)}
+            </fieldset>
             {formError && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
             <div className="mt-7 flex justify-end gap-3">
               <button type="button" onClick={() => setForm(null)} className="rounded-full border border-navy-700 px-6 py-2.5 text-navy-700 hover:bg-navy-700 hover:text-white">Cancel</button>

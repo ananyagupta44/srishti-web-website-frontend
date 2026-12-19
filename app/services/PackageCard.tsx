@@ -1,16 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useId, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { ServiceItem } from "@/lib/data";
 
 const SHOWN = 6;
 
 export default function PackageCard({ pkg, dark }: { pkg: ServiceItem; dark: boolean }) {
-  const [open, setOpen] = useState(false);
-  const listId = useId();
   const items = pkg.includes ?? [];
-  const visible = open ? items : items.slice(0, SHOWN);
+  const visible = items.slice(0, SHOWN);
 
   return (
     <article className={`flex h-full flex-col rounded-3xl p-7 transition-shadow duration-300 hover:shadow-[0_14px_36px_rgba(13,69,128,0.3)] ${dark ? "bg-navy-700 text-white" : "bg-white text-ink ring-2 ring-navy-700"}`}>
@@ -33,7 +30,7 @@ export default function PackageCard({ pkg, dark }: { pkg: ServiceItem; dark: boo
 
       {pkg.description && <p className={`mt-4 text-sm ${dark ? "text-white/80" : "text-ink/70"}`}>{pkg.description}</p>}
 
-      <ul id={listId} className="mt-5 space-y-2 text-sm">
+      <ul className="mt-5 space-y-2 text-sm">
         {visible.map(it => (
           <li key={it} className="flex items-start gap-2.5">
             <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${dark ? "bg-lilac-500 text-navy-900" : "bg-navy-700 text-white"}`}>
@@ -45,11 +42,13 @@ export default function PackageCard({ pkg, dark }: { pkg: ServiceItem; dark: boo
       </ul>
 
       {items.length > SHOWN && (
-        <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={listId}
-          className={`mt-4 inline-flex items-center gap-1.5 self-start text-sm font-semibold underline-offset-4 hover:underline ${dark ? "text-lilac-200" : "text-navy-700"}`}>
-          {open ? "Show fewer" : `Show all ${items.length} inclusions`}
-          <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
+        <Link
+          href={`/services/${pkg.id}`}
+          className={`mt-4 inline-flex items-center gap-1.5 self-start text-sm font-semibold underline-offset-4 hover:underline ${dark ? "text-lilac-200" : "text-navy-700"}`}
+        >
+          Show all {items.length} inclusions
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
       )}
 
       <div className="mt-auto flex flex-wrap gap-3 pt-6">

@@ -9,16 +9,16 @@ interface Facility { title: string; icon: LucideIcon; image?: string }
 // Tiles without a photo, or whose photo is missing, show an icon panel instead.
 const FACILITIES: Facility[] = [
   { title: "Spacious inpatient rooms", icon: BedDouble, image: "/about/general-ward.jpg" },
-  { title: "Super Deluxe Rooms", icon: Sofa, image: "/about/super-deluxe.jpg" },
-  { title: "Suite Rooms", icon: Crown, image: "/about/suite-room.jpg" },
+  { title: "Super Deluxe Rooms", icon: Sofa, image: "/about/super-deluxe.jpeg" },
+  { title: "Suite Rooms", icon: Crown, image: "/about/suite-room.jpeg" },
   { title: "Modern operation theatres", icon: Syringe, image: "/about/ot.jpg" },
   { title: "Emergency and critical-care facilities", icon: HeartPulse, image: "/about/emergency.jpg" },
   { title: "Dedicated consultation and procedure areas", icon: Stethoscope },
   { title: "Advanced diagnostic support", icon: Microscope, image: "/about/x-ray.jpg" },
   { title: "Infection-control systems", icon: ShieldCheck },
   { title: "Comfortable waiting and visitor areas", icon: Armchair, image: "/about/reception.jpg" },
-  { title: "Pharmacy and ambulance services", icon: Pill },
-  { title: "Digital patient-record and hospital-management systems", icon: Laptop },
+  { title: "Pharmacy and ambulance services", icon: Pill, image: "/about/pharmacy.jpeg" },
+  { title: "Digital patient-record and hospital-management systems", icon: Laptop},
 ];
 
 function Tile({ f, i }: { f: Facility; i: number }) {
