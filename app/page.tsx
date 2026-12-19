@@ -5,6 +5,7 @@ import Services from "@/components/Services";
 import Awards from "@/components/Awards";
 import OffersBar from "@/components/OffersBar";
 import InsurancePartners from "@/components/InsurancePartners";
+import CorporatePartners from "@/components/CorporatePartners";
 import HospitalAtAGlance from "@/components/HospitalAtAGlance";
 import WhySrishti from "@/components/WhySrishti";
 import DoctorsShowcase from "@/components/DoctorsShowcase";
@@ -27,6 +28,7 @@ export default async function Home() {
       <Specialities departments={departments} />
       <Services />
       <InsurancePartners />
+      <CorporatePartners preview />
       <WhySrishti />
       <DoctorsShowcase doctors={doctors} />
       <PatientStoriesSection />

@@ -12,7 +12,7 @@ const PATIENTS = [
 ];
 
 const ABOUT = [
-  ["About us", "/about"], ["Help desk", "/help"], ["Blogs", "/blogs"], ["Careers", "/careers"],
+  ["Corporate partners", "/corporate-partners"], ["About us", "/about"], ["Help desk", "/help"], ["Blogs", "/blogs"], ["Careers", "/careers"],
   ["Feedback", "/feedback"], ["Contact us", "/contact"], ["News & events", "/news"],
   ["International patients", "/international"], ["FAQs", "/faq"], ["Sitemap", "/sitemap"],
 ];

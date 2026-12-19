@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartPulse,
+  Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartHandshake, HeartPulse,
   House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Plane, Search, ShieldCheck, Stethoscope, Target, X, User,
   type IconType,
 } from "@/components/icons";
@@ -21,7 +21,7 @@ type Menu = { label: string; icon: IconType; items: MenuItem[]; highlight?: bool
 // Which top-level menu does the current page belong to? Keyed by the menu's label.
 const MENU_MATCH: Record<string, (path: string, hasType: boolean) => boolean> = {
   "Departments": p => p.startsWith("/departments"),
-  "Services": (p, hasType) => (p === "/services" && !hasType) || p.startsWith("/services/") || p.startsWith("/home-nursing") || p.startsWith("/insurance") || p.startsWith("/dashboard/documents"),
+  "Services": (p, hasType) => (p === "/services" && !hasType) || p.startsWith("/services/") || p.startsWith("/home-nursing") || p.startsWith("/insurance") || p.startsWith("/corporate-partners") || p.startsWith("/dashboard/documents"),
   "Find a doctor": p => p.startsWith("/doctors") || p.startsWith("/appointments"),
   "Tests & treatments": (p, hasType) => p === "/services" && hasType,
   "Srishti International Care": p => p.startsWith("/international") || p.startsWith("/faq"),
@@ -52,6 +52,7 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
       { label: "Home sample collection", href: "/services?collection=home", icon: House },
       { label: "Home nursing", href: "/home-nursing", icon: HomeHeart },
       { label: "Insurance partners", href: "/insurance", icon: ShieldCheck },
+      { label: "Corporate partners", href: "/corporate-partners", icon: HeartHandshake },
       { label: "My reports", href: "/dashboard/documents", icon: FileText },
     ]},
     { label: "Find a doctor", icon: Stethoscope, items: [
