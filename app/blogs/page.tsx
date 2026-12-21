@@ -19,6 +19,7 @@ export default async function BlogsPage() {
       </section>
       <section className="bg-lilac-50 py-16">
         <div className="mx-auto max-w-7xl px-4">
+          {!lead && <p>No articles are available right now.</p>}
           {lead && <BlogCard blog={lead} variant="feature" />}
           <div className="mt-14"><BlogExplorer blogs={rest} /></div>
         </div>

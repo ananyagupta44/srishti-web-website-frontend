@@ -1,3 +1,5 @@
+"use client";
+import { useCare } from "./language";
 import { ArrowUpRight, BedDouble, CalendarDays, Clock, FileText, Plane } from "@/components/icons";
 import Reveal from "@/components/Reveal";
 import { SITE } from "@/lib/site";
@@ -19,16 +21,17 @@ const airports = [
 ];
 
 export default function JaipurTravel() {
+  const { tr } = useCare();
   return (
     <>
       <section id="jaipur" className="scroll-mt-36 overflow-hidden bg-linear-to-br from-[#fff2e8] via-[#fff8f6] to-lilac-50">
         <div className="mx-auto grid max-w-7xl items-center gap-10 pl-4 pr-14 sm:pr-[4.5rem] min-[1360px]:pr-4 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-24">
           <div>
             <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.21em] text-[#a34352]">
-              <span className="h-px w-10 bg-current" /> The Pink City
+              <span className="h-px w-10 bg-current" /> {tr("The Pink City")}
             </p>
             <h2 className="mt-4 font-display text-4xl font-bold leading-[1.07] text-navy-700 sm:text-5xl xl:text-6xl">
-              Why choose <em className="text-[#b34659]">Jaipur</em> for treatment?
+              {tr("Why choose Jaipur for treatment?")}
             </h2>
             <ul className="mt-8 space-y-5">
               {benefits.map(({ icon: Icon, title, text }) => (
@@ -37,8 +40,8 @@ export default function JaipurTravel() {
                     <Icon size={23} aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="font-display text-xl font-semibold text-navy-900">{title}</h3>
-                    <p className="mt-1 max-w-md text-ink/75">{text}</p>
+                    <h3 className="font-display text-xl font-semibold text-navy-900">{tr(title)}</h3>
+                    <p className="mt-1 max-w-md text-ink/75">{tr(text)}</p>
                   </div>
                 </li>
               ))}
@@ -52,9 +55,9 @@ export default function JaipurTravel() {
         <div className="mx-auto max-w-7xl pl-4 pr-14 sm:pr-[4.5rem] min-[1360px]:pr-4">
           <div className="jaipur-flight flex items-center justify-between gap-6">
             <div>
-              <h2 className="font-display text-4xl font-bold md:text-5xl">Airport distances &amp; drive times</h2>
+              <h2 className="font-display text-4xl font-bold md:text-5xl">{tr("Airport distances & drive times")}</h2>
               <p className="mt-3 max-w-xl text-lg text-white/85">
-                Distances and drive times are estimates to central Jaipur. Traffic can change your journey time. Select an airport for directions to Srishti Hospital in Jagatpura.
+                {tr("Distances and drive times are estimates to central Jaipur. Traffic can change your journey time. Select an airport for directions to Srishti Hospital in Jagatpura.")}
               </p>
             </div>
             <svg className="hidden w-[34%] overflow-visible lg:block" viewBox="0 0 400 120" fill="none" aria-hidden="true">
@@ -88,19 +91,19 @@ export default function JaipurTravel() {
                           <span className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider sm:gap-2 sm:text-sm">
                             <Plane size={18} aria-hidden="true" /> {code}
                           </span>
-                          {closest && <span className="rounded-full bg-navy-900 px-1.5 py-1 text-[10px] font-semibold text-white sm:px-3 sm:text-xs">Closest</span>}
+                          {closest && <span className="rounded-full bg-navy-900 px-1.5 py-1 text-[10px] font-semibold text-white sm:px-3 sm:text-xs">{tr("Closest")}</span>}
                         </div>
-                        <h3 className="mt-3 font-display text-base sm:text-2xl font-semibold">{city}</h3>
+                        <h3 className="mt-3 font-display text-base sm:text-2xl font-semibold">{tr(city)}</h3>
                         <p className="mt-1 font-display text-4xl sm:text-5xl font-bold">
-                          <span className="sr-only">Approximately </span>{km} <span className="text-xl">km</span>
+                          <span className="sr-only">{tr("Approximately")} </span>{km} <span className="text-xl">{tr("km")}</span>
                         </p>
                         <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-navy-700 sm:gap-2 sm:text-base">
                           <Clock size={16} aria-hidden="true" />
-                          <span className="sr-only">Estimated drive time</span> {time}
+                          <span className="sr-only">{tr("Estimated drive time")}</span> {tr(time)}
                         </p>
                       </div>
                       <div className="mx-3 flex h-16 items-center justify-between gap-1 border-t-2 border-dashed border-navy-700/20 text-xs sm:mx-5 sm:text-sm font-semibold">
-                        Route to hospital
+                        {tr("Route to hospital")}
                         <span className="grid size-7 shrink-0 sm:size-9 place-items-center rounded-full bg-navy-900 text-white transition-colors group-hover:bg-lilac-600">
                           <ArrowUpRight size={18} aria-hidden="true" />
                         </span>

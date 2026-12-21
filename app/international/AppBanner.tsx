@@ -1,6 +1,6 @@
 import { Smartphone } from "@/components/icons";
-import { AppleLogo, PlayLogo } from "./StoreLogos";
-import { APP_STORE_URL, PLAY_STORE_URL } from "./appLinks";
+import { AppleLogo, PlayLogo } from "@/components/StoreLogos";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/components/appLinks";
 
 const COPY = {
   form: "Fill in your details faster with the Srishti app",

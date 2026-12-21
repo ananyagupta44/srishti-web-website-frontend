@@ -18,6 +18,7 @@ export default async function PatientStoriesPage() {
       </section>
       <section className="bg-navy-900 pb-20">
         <div className="mx-auto max-w-7xl px-4">
+          {!stories.length && <p className="text-white">No patient stories are available right now.</p>}
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {stories.map(s => <li key={s.id}><StoryCard story={s} /></li>)}
           </ul>

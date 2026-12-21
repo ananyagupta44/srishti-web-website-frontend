@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -87,7 +88,7 @@ export default async function ServicePage({ params }: Props) {
                 <span className="mt-1 text-xs font-semibold uppercase tracking-widest">Only</span>
               </div>
             ) : <p className="font-display text-4xl font-bold text-navy-700">{rupees(svc.price)}</p>)}
-            <a href="tel:+910000000000" className="inline-flex items-center gap-2 font-semibold text-navy-700 underline"><Phone size={16} aria-hidden="true" /> Prefer to call?</a>
+            <a href={"tel:" + SITE.contactTel} className="inline-flex items-center gap-2 font-semibold text-navy-700 underline"><Phone size={16} aria-hidden="true" /> Prefer to call?</a>
           </div>
         </div>
       </section>

@@ -1,11 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Smartphone, X } from "@/components/icons";
-import { AppleLogo, PlayLogo } from "./StoreLogos";
+import { AppleLogo, PlayLogo } from "@/components/StoreLogos";
 
-// TODO: replace "#" with the real store links.
-const APP_STORE_URL = "#";
-const PLAY_STORE_URL = "#";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/components/appLinks";
 
 const CSS = `
 @keyframes dock-nudge{0%,80%,100%{transform:translateX(0)}88%{transform:translateX(-7px)}94%{transform:translateX(0)}97%{transform:translateX(-4px)}}

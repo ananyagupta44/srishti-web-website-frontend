@@ -25,6 +25,8 @@ const partners = [
   { name: "Mount Litera Zee School", logo: "mount-litera.png" },
   { name: "S.K. Finance", logo: "sk-finance.png" },
   { name: "Metacube", logo: "metacube.svg" },
+  { name: "PBcare+", logo: "" },
+  { name: "Practo", logo: "practo.svg" },
 ];
 
 export default function CorporatePartners({ preview = false }: { preview?: boolean }) {
@@ -59,15 +61,19 @@ export default function CorporatePartners({ preview = false }: { preview?: boole
           {visible.map(({ name, logo }, index) => {
             const featured = index < 3;
             return (
-              <li key={name} className={`flex flex-col items-center justify-between rounded-2xl bg-white text-center text-navy-900 ring-1 ring-navy-700/10 transition-shadow hover:shadow-lg ${featured ? "col-span-2 p-5 shadow-md lg:col-span-4" : "p-3 last:col-span-2 sm:col-span-2 sm:p-5 lg:col-span-3 lg:[&:nth-last-child(-n+9)]:col-span-4"}`}>
+              <li key={name} className={`flex flex-col items-center justify-between rounded-2xl bg-white text-center text-navy-900 ring-1 ring-navy-700/10 transition-shadow hover:shadow-lg ${featured ? "col-span-2 p-5 shadow-md lg:col-span-4" : "p-3 last:col-span-2 sm:col-span-2 sm:p-5 lg:col-span-3 lg:[&:nth-last-child(-n+3)]:col-span-4"}`}>
                 <div className={`relative w-full ${featured ? "h-20 max-w-60 lg:h-24" : "h-16 max-w-44 sm:h-20"}`}>
-                  <Image
+                  {logo ? <Image
                     src={`/corporate/${logo}`}
                     alt=""
                     fill
                     unoptimized
                     className="object-contain"
-                  />
+                  /> : (
+                    <span aria-hidden="true" className="grid h-full place-content-center font-display text-3xl font-bold text-[#1759b6]">
+                      <span>PBcare<span className="text-[#eb6139]">+</span></span>
+                    </span>
+                  )}
                 </div>
                 <span className={`mt-4 text-balance ${featured ? "font-display text-xl font-semibold lg:text-2xl" : "text-sm sm:text-base"}`}>{name}</span>
               </li>

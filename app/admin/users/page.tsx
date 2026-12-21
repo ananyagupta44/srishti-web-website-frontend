@@ -18,6 +18,7 @@ export default function Page() {
       { label: "Name", cell: r => r.name }, { label: "Mobile", cell: r => r.phone }, { label: "Role", cell: r => pretty(r.role) },
       { label: "Department", cell: r => pretty(r.departmentName) || "—" },
     ],
+    view: r => <p>Email · {r.email || "None"}</p>,
     fields: [
       { key: "name", label: "Full name", required: true },
       { key: "phone", label: "Mobile number", type: "tel", required: true, hint: "With country code, for example +919876543210. They log in with this." },

@@ -6,9 +6,12 @@ import { useAuth } from "@/lib/auth";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const CARDS = [
-  { label: "Confirmed appointments", path: "/appointments?status=CONFIRMED", href: "/admin/appointments" },
+  { label: "Pending appointments", path: "/appointments?status=PENDING", href: "/admin/appointments?status=PENDING" },
+  { label: "Confirmed appointments", path: "/appointments?status=CONFIRMED", href: "/admin/appointments?status=CONFIRMED" },
   { label: "Package enquiries waiting", path: "/package-enquiries?status=PENDING", href: "/admin/enquiries" },
-  { label: "New general enquiries", path: "/enquiries?status=NEW&size=1", href: "/admin/enquiries" },
+  { label: "New general enquiries", path: "/enquiries?status=NEW&size=1", href: "/admin/enquiries?general=1" },
+  { label: "Pending home visits", path: "/home-nursing-requests?status=PENDING&size=1", href: "/admin/enquiries?nursing=1" },
+  { label: "Unread notifications", path: "/notifications/unread-count", href: "/admin/notifications" },
   { label: "Doctors", path: "/doctors", href: "/admin/doctors" },
   { label: "Departments", path: "/departments?activeOnly=false", href: "/admin/departments" },
   { label: "Services", path: "/hospital-services?activeOnly=false", href: "/admin/services" },
@@ -18,7 +21,7 @@ const STEPS = [
   ["Departments", "/admin/departments", "Add the specialities patients can choose."],
   ["Services", "/admin/services", "Add the tests and treatments you offer."],
   ["Staff & users", "/admin/users", "Create each doctor's login account first."],
-  ["Doctors", "/admin/doctors", "Create the profile and link the account. Add a photo link."],
+  ["Doctors", "/admin/doctors", "Create the profile and link the account. Upload a photo."],
   ["Schedules", "/admin/schedules", "Set weekly hours. Without them a doctor has no bookable slots."],
   ["Packages", "/admin/packages", "Add health packages. Start with “Includes A, B, C.”"],
 ];
@@ -29,7 +32,7 @@ export default function Overview() {
 
   useEffect(() => {
     Promise.allSettled(CARDS.map(c => api<any>(c.path))).then(rs =>
-      setCounts(rs.map(r => (r.status !== "fulfilled" ? null : Array.isArray(r.value) ? r.value.length : r.value?.totalElements ?? 0))));
+      setCounts(rs.map(r => (r.status !== "fulfilled" ? null : Array.isArray(r.value) ? r.value.length : r.value?.totalElements ?? r.value?.page?.totalElements ?? r.value?.unreadCount ?? 0))));
   }, []);
 
   return (
@@ -50,7 +53,7 @@ export default function Overview() {
 
       <h2 className="mt-14 font-display text-3xl text-navy-700">Setting up? Do it in this order</h2>
       <ol className="mt-4 border-t border-navy-700/30">
-        {STEPS.map(([t, href, d], i) => (
+        {STEPS.filter(([, href]) => href !== "/admin/users" || user?.role === "ADMIN").map(([t, href, d], i) => (
           <li key={t} className="border-b border-navy-700/15">
             <Link href={href} className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-4 py-4 hover:text-lilac-600">
               <span className="font-display text-2xl italic text-lilac-600">{i + 1}</span>

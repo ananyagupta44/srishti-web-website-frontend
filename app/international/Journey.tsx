@@ -1,4 +1,5 @@
 "use client";
+import { useCare } from "./language";
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ClipboardCheck, FileText, HeartPulse, Plane, Send, Stethoscope, type IconType } from "@/components/icons";
 import ServiceLink from "./ServiceLink";
@@ -18,26 +19,27 @@ const W = 1000, H = 600, TOTAL = 2932;
 const ROAD = "M100 70H880C980 70 980 290 880 290H100C0 290 0 510 100 510H880";
 
 function Detail({ i, onPrev, onNext }: { i: number; onPrev: () => void; onNext: () => void }) {
+  const { tr } = useCare();
   const s = STOPS[i];
   const last = i === STOPS.length - 1;
   return (
     <div>
       <p aria-hidden="true" className="font-display text-7xl font-bold leading-none text-lilac-500">0{i + 1}</p>
       <div className="mt-3">
-        <h3 className="font-display text-3xl font-bold leading-tight">{s.title}</h3>
-        <p className="mt-2 text-lg text-white/85">{s.text}</p>
+        <h3 className="font-display text-3xl font-bold leading-tight">{tr(s.title)}</h3>
+        <p className="mt-2 text-lg text-white/85">{tr(s.text)}</p>
         <div className="mt-5 grid gap-3">
-          <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-lilac-200">You</p><p className="mt-1">{s.you}</p></div>
-          <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-lilac-200">We</p><p className="mt-1">{s.we}</p></div>
+          <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-lilac-200">{tr("You")}</p><p className="mt-1">{tr(s.you)}</p></div>
+          <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-lilac-200">{tr("We")}</p><p className="mt-1">{tr(s.we)}</p></div>
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={onPrev} disabled={i === 0} aria-label="Previous stop"
+          <button type="button" onClick={onPrev} disabled={i === 0} aria-label={tr("Previous stop")}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 transition hover:bg-white/10 disabled:opacity-30"><ChevronLeft size={20} aria-hidden="true" /></button>
-          <button type="button" onClick={onNext} disabled={last} aria-label="Next stop"
+          <button type="button" onClick={onNext} disabled={last} aria-label={tr("Next stop")}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-lilac-500 text-navy-900 transition hover:bg-lilac-200 disabled:opacity-30"><ChevronRight size={20} aria-hidden="true" /></button>
-          <span className="text-sm text-white/70">Stop {i + 1} of {STOPS.length}</span>
+          <span className="text-sm text-white/70">{tr("Step")} {i + 1} / {STOPS.length}</span>
           {(i === 0 || last) && (
-            <ServiceLink kind="TREATMENT" className="ml-auto rounded-full bg-white px-6 py-2.5 font-semibold text-navy-700 transition-colors hover:bg-lilac-200">Send an enquiry</ServiceLink>
+            <ServiceLink kind="TREATMENT" className="ml-auto rounded-full bg-white px-6 py-2.5 font-semibold text-navy-700 transition-colors hover:bg-lilac-200">{tr("Send an enquiry")}</ServiceLink>
           )}
         </div>
       </div>
@@ -46,6 +48,7 @@ function Detail({ i, onPrev, onNext }: { i: number; onPrev: () => void; onNext: 
 }
 
 export default function Journey() {
+  const { tr } = useCare();
   const [active, setActive] = useState(0);
   const go = (n: number) => setActive(Math.max(0, Math.min(STOPS.length - 1, n)));
   const prev = () => go(active - 1);
@@ -54,8 +57,8 @@ export default function Journey() {
   return (
     <section id="journey" className="scroll-mt-36 bg-white py-20">
       <div className="mx-auto max-w-7xl px-4">
-        <h2 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">Your treatment journey</h2>
-        <p className="mt-4 max-w-xl text-lg text-ink/75">Six stops from your first message to follow-up care. Pick a stop to see what happens.</p>
+        <h2 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">{tr("Your treatment journey")}</h2>
+        <p className="mt-4 max-w-xl text-lg text-ink/75">{tr("Six stops from your first message to follow-up care. Pick a stop to see what happens.")}</p>
 
         {/* DESKTOP: road map */}
         <div className="mt-14 hidden items-center gap-8 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:gap-12">
@@ -79,7 +82,7 @@ export default function Journey() {
                         {on && <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-lilac-500/50 motion-reduce:hidden" />}
                         <span className="relative">{done ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <s.icon size={22} aria-hidden="true" />}</span>
                       </span>
-                      <span className={`text-center font-display text-lg font-bold leading-tight transition-colors xl:text-xl ${on ? "mt-1 text-navy-700" : "text-navy-700/70 group-hover:text-navy-700"}`}>{s.title}</span>
+                      <span className={`text-center font-display text-lg font-bold leading-tight transition-colors xl:text-xl ${on ? "mt-1 text-navy-700" : "text-navy-700/70 group-hover:text-navy-700"}`}>{tr(s.title)}</span>
                     </button>
                   </li>
                 );
@@ -108,7 +111,7 @@ export default function Journey() {
             return (
               <li key={s.title} className="flex gap-4">
                 <div className="flex flex-col items-center">
-                  <button type="button" onClick={() => go(i)} aria-label={`Stop ${i + 1}: ${s.title}`} aria-current={on ? "step" : undefined}
+                  <button type="button" onClick={() => go(i)} aria-label={tr("Step") + " " + (i + 1) + " · " + tr(s.title)} aria-current={on ? "step" : undefined}
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-lilac-500 text-navy-900 ring-4 ring-lilac-200" : done ? "bg-navy-700 text-white" : "border-2 border-navy-700/40 bg-white text-navy-700"}`}>
                     {done ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <s.icon size={20} aria-hidden="true" />}
                   </button>
@@ -116,20 +119,20 @@ export default function Journey() {
                 </div>
                 <div className="min-w-0 flex-1 pb-7">
                   <button type="button" onClick={() => go(i)} className="flex min-h-11 w-full items-center text-left">
-                    <span className={`font-display text-2xl font-bold leading-tight ${on ? "text-navy-700" : "text-navy-700/70"}`}>{s.title}</span>
+                    <span className={`font-display text-2xl font-bold leading-tight ${on ? "text-navy-700" : "text-navy-700/70"}`}>{tr(s.title)}</span>
                   </button>
                   <div inert={!on} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                     <div className="overflow-hidden">
                     <div className="mt-2 rounded-2xl bg-navy-900 p-5 text-white">
-                      <p className="text-white/90">{s.text}</p>
+                      <p className="text-white/90">{tr(s.text)}</p>
                       <div className="mt-4 space-y-2 text-sm">
-                        <p><span className="font-semibold text-lilac-200">You: </span>{s.you}</p>
-                        <p><span className="font-semibold text-lilac-200">We: </span>{s.we}</p>
+                        <p><span className="font-semibold text-lilac-200">{tr("You")}: </span>{tr(s.you)}</p>
+                        <p><span className="font-semibold text-lilac-200">{tr("We")}: </span>{tr(s.we)}</p>
                       </div>
                       <div className="mt-5 flex items-center gap-3">
-                        <button type="button" onClick={prev} disabled={i === 0} aria-label="Previous stop" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
-                        <button type="button" onClick={next} disabled={last} aria-label="Next stop" className="flex h-10 w-10 items-center justify-center rounded-full bg-lilac-500 text-navy-900 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
-                        {(i === 0 || last) && <ServiceLink kind="TREATMENT" className="ml-auto rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy-700">Send an enquiry</ServiceLink>}
+                        <button type="button" onClick={prev} disabled={i === 0} aria-label={tr("Previous stop")} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
+                        <button type="button" onClick={next} disabled={last} aria-label={tr("Next stop")} className="flex h-10 w-10 items-center justify-center rounded-full bg-lilac-500 text-navy-900 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
+                        {(i === 0 || last) && <ServiceLink kind="TREATMENT" className="ml-auto rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy-700">{tr("Send an enquiry")}</ServiceLink>}
                       </div>
                     </div>
                     </div>

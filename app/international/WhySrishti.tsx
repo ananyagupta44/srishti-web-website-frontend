@@ -1,3 +1,5 @@
+"use client";
+import { useCare } from "./language";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import type { Dept } from "@/lib/data";
@@ -14,10 +16,11 @@ const FEATURES: Feature[] = [
 ];
 
 export default function WhySrishti({ departments }: { departments: Dept[] }) {
+  const { tr } = useCare();
   return (
     <section id="why" className="scroll-mt-36 bg-white py-20">
       <div className="mx-auto max-w-7xl px-4">
-        <h2 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">Why patients choose Srishti</h2>
+        <h2 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">{tr("Why patients choose Srishti")}</h2>
 
         <Reveal>
           <div className="mt-10"><FeaturePanels features={FEATURES} /></div>
@@ -25,10 +28,10 @@ export default function WhySrishti({ departments }: { departments: Dept[] }) {
 
         {departments.length > 0 && (
           <div className="mt-16 border-t-2 border-navy-700 pt-8">
-            <h3 className="font-display text-3xl font-bold text-navy-700">What we treat</h3>
+            <h3 className="font-display text-3xl font-bold text-navy-700">{tr("What we treat")}</h3>
             <ul className="mt-4 flex flex-wrap gap-2">
               {departments.map(d => (
-                <li key={d.id}><Link href={`/departments/${d.id}`} className="block rounded-full bg-lilac-50 px-4 py-2 text-sm font-medium text-navy-700 transition-shadow hover:shadow-[0_8px_24px_rgba(13,69,128,0.25)]">{d.name}</Link></li>
+                <li key={d.id}><Link href={`/departments/${d.id}`} className="block rounded-full bg-lilac-50 px-4 py-2 text-sm font-medium text-navy-700 transition-shadow hover:shadow-[0_8px_24px_rgba(13,69,128,0.25)]">{tr(d.name)}</Link></li>
               ))}
             </ul>
           </div>

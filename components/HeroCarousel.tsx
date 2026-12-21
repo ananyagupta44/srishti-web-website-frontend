@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
@@ -20,20 +20,24 @@ const SLIDES: Slide[] = [
   { image: "/hero/4.jpeg", alt: "Srishti Hospital: request an appointment", href: "/appointments/new" },
   { image: "/hero/2.jpeg", alt: "Srishti Hospital: tests and health check-ups", href: "/appointments/new?type=TEST" },
   { image: "/hero/3.jpeg", alt: "Srishti Hospital: international patients are welcome", href: "/international" },
-  { image: "/hero/1.jpeg", alt: "Srishti Hospital: emergency services", href: "/emergency" },
+  { image: "/hero/1.jpeg", alt: "Srishti Hospital: emergency services", href: "/about#emergency" },
 
 ];
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(notify: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
 
 export default function HeroCarousel() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(motionQuery).matches, () => true);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const go = (n: number) => setI((n + SLIDES.length) % SLIDES.length);
 
-  useEffect(() => {
-    setReduceMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
 
   // Restarts whenever the slide changes, so clicking next/prev resets the countdown
   useEffect(() => {

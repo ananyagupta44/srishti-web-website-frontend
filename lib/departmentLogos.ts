@@ -65,10 +65,11 @@ const DEPT_LOGO_FILES: Array<{ match: RegExp; file: string }> = [
   },
 ];
 
-export function resolveDeptLogo(name: string, fallback?: string | null): string | undefined {
+export function resolveDeptLogo(name: string, imageUrl?: string | null): string | undefined {
+  if (imageUrl?.trim()) return imageUrl.trim();
   const entry = DEPT_LOGO_FILES.find((item) => item.match.test(name));
   if (entry) {
     return `/departments/${encodeURIComponent(entry.file)}`;
   }
-  return fallback || undefined;
+  return undefined;
 }

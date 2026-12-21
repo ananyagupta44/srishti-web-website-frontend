@@ -15,10 +15,9 @@ export default function IntroVideo() {
 
     if (dismissed) return;
 
-    setShow(true);
-
-    const frame = requestAnimationFrame(() => {
-      setEntered(true);
+    let frame = requestAnimationFrame(() => {
+      setShow(true);
+      frame = requestAnimationFrame(() => setEntered(true));
     });
 
     return () => cancelAnimationFrame(frame);
@@ -39,6 +38,7 @@ export default function IntroVideo() {
 
   return (
     <div
+      data-site-intro=""
       className={`fixed inset-0 z-[9999] h-[100dvh] w-full overflow-hidden bg-[#07172f] transition-opacity duration-1000 ease-in-out ${
         entered && !exiting ? "opacity-100" : "opacity-0"
       }`}

@@ -29,7 +29,7 @@ export default function Page() {
     toForm: r => ({ name: r?.name ?? "", type: r?.type ?? "TEST", price: r?.price != null ? String(r.price) : "", departmentId: "", description: r?.description ?? "" }),
     createPath: "/hospital-services", toCreate: body,
     updatePath: r => `/hospital-services/${r.id}`, toUpdate: body,
-    deletePath: r => `/hospital-services/${r.id}`,
+    adminDelete: true, deletePath: r => `/hospital-services/${r.id}`,
     isActive: r => r.active, toggle: (r, a) => ({ path: `/hospital-services/${r.id}/status?active=${a}` }),
   };
   return <ResourceManager cfg={cfg} />;

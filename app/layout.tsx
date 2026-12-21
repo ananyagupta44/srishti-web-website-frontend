@@ -3,6 +3,7 @@ import "@flaticon/flaticon-uicons/css/thin/rounded.css";
 import { Suspense } from "react";
 import { Figtree, Jost } from "next/font/google";
 import "./globals.css";
+import { SiteLanguage } from "@/components/SiteLanguage";
 import { AuthProvider } from "@/lib/auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -26,15 +27,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AppDownloadDock />
         <AuthProvider>
-          <Suspense fallback={<Header departments={[]} services={[]} />}>
-            <HeaderWithData />
-          </Suspense>
-          <IntroVideo />
-          <main>{children}</main>
-          <Suspense fallback={<Footer departments={[]} />}>
-            <FooterWithData />
-          </Suspense>
-          <HospitalChatbot />
+          <SiteLanguage>
+            <Suspense fallback={<Header departments={[]} services={[]} />}>
+              <HeaderWithData />
+            </Suspense>
+            <IntroVideo />
+            <main>{children}</main>
+            <Suspense fallback={<Footer departments={[]} />}>
+              <FooterWithData />
+            </Suspense>
+            <HospitalChatbot />
+          </SiteLanguage>
         </AuthProvider>
       </body>
     </html>

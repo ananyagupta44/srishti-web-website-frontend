@@ -1,17 +1,19 @@
 
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { api } from "@/lib/api";
 import ResourceManager, { type Config } from "@/components/admin/ResourceManager";
 import Chip from "@/components/admin/Chip";
+import { doctorPhotoUrl } from "@/lib/doctorPhotoUrl";
 import DoctorAvatar from "@/components/DoctorAvatar";
-import DoctorPhoto, { prepareDoctor } from "./DoctorPhoto";
+import DoctorPhoto, { prepareDoctor, saveDoctorPhoto } from "./DoctorPhoto";
 import { pretty, useOptions } from "@/lib/admin";
 
-interface Doc { id: number; name: string; specialization?: string; qualification?: string; experience?: number; departmentId?: number; departmentName?: string; userId?: number; imageUrl?: string }
+interface Doc { id: number; name: string; specialization?: string; qualification?: string; experience?: number; departmentId?: number; departmentName?: string; userId?: number; imageUrl?: string; storedImageUrl?: string }
 const norm = (r: any): Doc => ({
   id: r.id, name: r.name, specialization: r.specialization, qualification: r.qualification, experience: r.experience,
   departmentId: r.department_id ?? r.departmentId, departmentName: r.department_name ?? r.departmentName,
-  userId: r.user_id ?? r.userId, imageUrl: r.imageUrl ?? r.image_url,
+  userId: r.user_id ?? r.userId, storedImageUrl: r.imageUrl ?? r.image_url, imageUrl: doctorPhotoUrl(r.imageUrl ?? r.image_url),
 });
 const base = (v: Record<string, string>) => ({
   name: v.name.trim(), specialization: v.specialization.trim(), qualification: v.qualification.trim() || undefined,
@@ -39,10 +41,16 @@ export default function Page() {
     ],
     toForm: r => ({ name: r?.name ?? "", specialization: r?.specialization ?? "", qualification: r?.qualification ?? "", experience: r?.experience != null ? String(r.experience) : "", departmentId: r?.departmentId != null ? String(r.departmentId) : "", userId: "" }),
     createPath: "/doctors", toCreate: v => ({ ...base(v), userId: v.userId ? Number(v.userId) : undefined }),
-    updatePath: r => `/doctors/${r.id}`, toUpdate: base,
+    updatePath: r => `/doctors/${r.id}`, toUpdate: (v, row) => ({ ...base(v), imageUrl: row.storedImageUrl }),
     extraFields: row => <DoctorPhoto name={row?.name} image={row?.imageUrl} />,
     prepare: prepareDoctor,
-    deletePath: r => `/doctors/${r.id}`,
+    afterSave: (_, saved, row, form) => saveDoctorPhoto(saved, row?.id, form),
+    actions: [{
+      label: "Remove photo", show: r => !!r.imageUrl, danger: true,
+      confirm: "Remove the photo from this doctor’s profile?", done: "Photo removed from the profile.",
+      run: r => api("/doctors/" + r.id + "/photo", { method: "DELETE" }),
+    }],
+    adminDelete: true, deletePath: r => `/doctors/${r.id}`,
   };
   return <ResourceManager cfg={cfg} />;
 }

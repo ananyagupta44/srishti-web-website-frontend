@@ -2,27 +2,37 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, CalendarClock, CalendarDays, CircleHelp, FileText, FlaskConical, LayoutDashboard, LogOut, MessageSquare, Package, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { Building2, CalendarClock, CalendarDays, CircleHelp, FileText, FlaskConical, LayoutDashboard, LogOut, MessageSquare, Package, Stethoscope, Users, Bell, BookOpen, ClipboardList, HeartHandshake, HousePlus, ContactRound, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 const NAV: { group: string; items: { href: string; label: string; icon: LucideIcon; adminOnly?: boolean }[] }[] = [
   { group: "Overview", items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }] },
   { group: "People", items: [
     { href: "/admin/users", label: "Staff & users", icon: Users, adminOnly: true },
+    { href: "/admin/employees", label: "Employees", icon: ContactRound, adminOnly: true },
     { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
   ] },
   { group: "Hospital", items: [
     { href: "/admin/departments", label: "Departments", icon: Building2 },
     { href: "/admin/services", label: "Services", icon: FlaskConical },
     { href: "/admin/packages", label: "Packages", icon: Package },
+    { href: "/admin/home-nursing", label: "Home nursing", icon: HousePlus },
     { href: "/admin/schedules", label: "Schedules", icon: CalendarClock },
   ] },
   { group: "Patients", items: [
     { href: "/admin/appointments", label: "Appointments", icon: CalendarDays },
     { href: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
+    { href: "/admin/visit-notes", label: "Visit notes", icon: ClipboardList, adminOnly: true },
     { href: "/admin/documents", label: "Reports", icon: FileText },
   ] },
-  { group: "Website", items: [{ href: "/admin/faqs", label: "FAQs", icon: CircleHelp, adminOnly: true }] },
+  { group: "Website", items: [
+    { href: "/admin/faqs", label: "FAQs", icon: CircleHelp, adminOnly: true },
+    { href: "/admin/blogs", label: "Blogs", icon: BookOpen, adminOnly: true },
+    { href: "/admin/patient-stories", label: "Patient stories", icon: HeartHandshake, adminOnly: true },
+  ] },
+  { group: "Account", items: [
+    { href: "/admin/my-profile", label: "My staff profile", icon: ContactRound },
+    { href: "/admin/notifications", label: "Notifications", icon: Bell }] },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
@@ -40,7 +50,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   if (loading || !user) {
     return <div role="status" aria-label="Loading" className="mx-auto max-w-7xl px-4 py-10"><div className="h-72 animate-pulse rounded-3xl bg-lilac-50" /></div>;
   }
-  if (!allowed) {
+  const adminOnly = NAV.some(group => group.items.some(item => item.adminOnly && (pathname === item.href || pathname.startsWith(item.href + "/"))));
+  if (!allowed || (adminOnly && user.role !== "ADMIN")) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="font-display text-4xl text-navy-700">This area is for hospital staff</h1>
@@ -55,8 +66,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-[calc(100svh-7.5rem)] bg-lilac-50">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <aside>
-          <div className="rounded-3xl bg-navy-900 p-5 text-white lg:sticky lg:top-36">
+        <aside className="min-w-0">
+          <div className="rounded-3xl bg-navy-900 p-5 text-white lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto">
             <p className="font-display text-2xl">{user.role === "ADMIN" ? "Administrator" : "Reception"}</p>
             <p className="truncate text-sm text-lilac-200">{user.name}</p>
             <nav aria-label="Admin" className="mt-5 flex gap-1 overflow-x-auto lg:block lg:overflow-visible">

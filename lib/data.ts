@@ -1,3 +1,4 @@
+import { doctorPhotoUrl } from "./doctorPhotoUrl";
 import { BASE, listOf, MOCK_AUTH } from "./api";
 import {  MOCK_DEPARTMENTS, MOCK_DOCTORS, MOCK_SERVICES, MOCK_FAQS} from "./mock";
 
@@ -13,6 +14,7 @@ export interface ServiceItem {
 }
 
 export interface Doctor {
+  userId?: number | string;
   id: number | string; name: string; designation?: string; departmentId?: number | string; departmentName?: string;
   qualification?: string; experienceYears?: number; languages?: string[]; availableDays?: string[];
   about?: string; image?: string; specializations?: string[]; highlights?: string[]; milestones?: string[];
@@ -37,7 +39,7 @@ function niceName(s: string) {
 
 // "Includes A, B, and C." -> ["A", "B", "C"]. Packages have no list field yet, only a description.
 function parseIncludes(text?: string): string[] | undefined {
-  const m = text?.trim().match(/^includes?\s*:?\s*(.+)$/is);
+  const m = text?.trim().match(/^includes?\s*:?\s*([\s\S]+)$/i);
   if (!m) return undefined;
   const items = m[1].replace(/\.\s*$/, "").split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(s => s.trim()).filter(Boolean);
   return items.length >= 2 ? items : undefined;
@@ -76,7 +78,7 @@ const toDoctor = (r: any): Doctor => {
     userId: r.user_id ?? r.userId ?? undefined,
     qualification: r.qualification || undefined, experienceYears: num(r.experience),
     departmentId: r.department_id ?? r.departmentId ?? undefined, departmentName: dept ? niceName(String(dept)) : undefined,
-    image: r.imageUrl ?? r.image_url ?? r.image ?? undefined,
+    image: doctorPhotoUrl(r.imageUrl ?? r.image_url ?? r.image),
   };
 };
 

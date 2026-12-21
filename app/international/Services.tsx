@@ -1,3 +1,5 @@
+"use client";
+import { useCare } from "./language";
 import Image from "next/image";
 import { ChevronRight } from "@/components/icons";
 import ServiceLink from "./ServiceLink";
@@ -11,10 +13,11 @@ const SERVICES = [
 ];
 
 export default function Services() {
+  const { tr } = useCare();
   return (
     <section id="services" className="scroll-mt-36 bg-lilac-50 py-20">
       <div className="mx-auto max-w-7xl px-4">
-        <h2 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">International patient services</h2>
+        <h2 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">{tr("International patient services")}</h2>
 
         <div className="mt-10 grid overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-navy-700/5 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((s, i) => (
@@ -23,9 +26,9 @@ export default function Services() {
                 <Image src={s.image} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw" className="object-cover" />
               </div>
               <ServiceLink kind={s.kind} className="group flex aspect-[4/3] flex-col items-center justify-center gap-4 px-3 text-center text-navy-700">
-                <span className="font-display text-2xl font-bold leading-tight md:text-3xl">{s.title}</span>
+                <span className="font-display text-2xl font-bold leading-tight md:text-3xl">{tr(s.title)}</span>
                 <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                  Send an enquiry
+                  {tr("Send an enquiry")}
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-700 text-white transition-transform group-hover:translate-x-1"><ChevronRight size={18} aria-hidden="true" /></span>
                 </span>
               </ServiceLink>

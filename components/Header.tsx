@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartHandshake, HeartPulse,
   House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Plane, Search, ShieldCheck, Stethoscope, Target, X, User,
   type IconType,
 } from "@/components/icons";
+import { useSiteLanguage } from "./SiteLanguage";
 import { useAuth } from "@/lib/auth";
 import { getDeptIcon } from "@/components/DeptIcon";
 import NabhSeal from "@/components/NabhSeal";
@@ -25,7 +26,7 @@ const MENU_MATCH: Record<string, (path: string, hasType: boolean) => boolean> = 
   "Find a doctor": p => p.startsWith("/doctors") || p.startsWith("/appointments"),
   "Tests & treatments": (p, hasType) => p === "/services" && hasType,
   "Srishti International Care": p => p.startsWith("/international") || p.startsWith("/faq"),
-  "About us": p => ["/about", "/blogs", "/patient-stories"].some(x => p.startsWith(x)),
+  "About us": p => ["/about", "/blogs", "/patient-stories", "/employees", "/contact"].some(x => p.startsWith(x)),
 };
 
 // Is this dropdown link the page we are on? Links that point to a #section are never marked.
@@ -80,6 +81,8 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
     ]},
     { label: "About us", icon: Info, items: [
       { label: "About Srishti Hospital", href: "/about", icon: Info },
+      { label: "Employee Corner", href: "/employees", icon: User },
+      { label: "Contact us", href: "/contact", icon: Phone },
       { label: "Vision & mission", href: "/about#vision", icon: Target },
       { label: "NABH accreditation", href: "/about#accreditation", icon: ShieldCheck },
       { label: "Facilities", href: "/about#facilities", icon: Building2 },
@@ -94,11 +97,17 @@ function Chevron({ open }: { open?: boolean }) {
   return <ChevronDown size={12} strokeWidth={2.5} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />;
 }
 
+const subscribeToHydration = () => () => {};
+
+function subscribeToLocation(notify: () => void) {
+  window.addEventListener("popstate", notify);
+  return () => window.removeEventListener("popstate", notify);
+}
+
 export default function Header({ departments, services }: { departments: Dept[]; services: ServiceItem[] }) {
+  const { tr, locale } = useSiteLanguage();
   const MENUS = useMemo(() => buildMenus(departments, services), [departments, services]);
   const { user, logout, loading } = useAuth();
-  const [mounted, setMounted] = useState(false);       // true once running in the browser
-  useEffect(() => setMounted(true), []);
   const [compact, setCompact] = useState(false);       // true = menu row hidden
   const [openMenu, setOpenMenu] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -106,20 +115,25 @@ export default function Header({ departments, services }: { departments: Dept[];
 
   // Current page, used to mark the active menu and link
   const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
-  const [search, setSearch] = useState("");
-  useEffect(() => { setSearch(window.location.search); }, [pathname]);
+  const search = useSyncExternalStore(subscribeToLocation, () => window.location.search, () => "");
   const hasType = new URLSearchParams(search).has("type");
   const activeIdx = MENUS.findIndex(m => MENU_MATCH[m.label]?.(pathname, hasType));
 
   // Hide the menu row after scrolling 120px; bring it back only near the top (avoids flicker)
   useEffect(() => {
-    const onScroll = () => setCompact(c => (c ? window.scrollY > 20 : window.scrollY > 120));
-    onScroll();
+    const onScroll = () => {
+      const y = window.scrollY;
+      setCompact(c => y > (c ? 20 : 120));
+      if (y > 120) setOpenMenu(null);
+    };
+    const frame = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
-  useEffect(() => { if (compact) setOpenMenu(null); }, [compact]);
 
   // Close dropdown on outside click or Escape
   useEffect(() => {
@@ -135,7 +149,9 @@ export default function Header({ departments, services }: { departments: Dept[];
   const profilePic = (user as { avatarUrl?: string | null; image?: string | null } | null)?.avatarUrl
     || (user as { image?: string | null } | null)?.image;
 
-  const authButtons = !mounted || loading ? null : user ? (
+  // This streamed header can hydrate after AuthProvider has already resolved.
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const authButtons = !hydrated || loading ? null : user ? (
     <>
       <Link
         href={accountHref}
@@ -154,17 +170,17 @@ export default function Header({ departments, services }: { departments: Dept[];
           <User size={18} strokeWidth={2} aria-hidden="true" />
         )}
       </Link>
-      <button onClick={logout} className="rounded-full border border-navy-700 px-4 py-1.5 text-sm font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">Log out</button>
+      <button onClick={logout} className="rounded-full border border-navy-700 px-4 py-1.5 text-sm font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">{tr("Log out")}</button>
     </>
   ) : (
     <>
-      <Link href="/login" className="px-2 py-1.5 text-sm font-semibold text-navy-700">Log in</Link>
-      <Link href="/register" className="rounded-full bg-navy-700 px-5 py-1.5 text-sm font-semibold text-white hover:bg-navy-900">Register</Link>
+      <Link href="/login" className="px-2 py-1.5 text-sm font-semibold text-navy-700">{tr("Log in")}</Link>
+      <Link href="/register" className="rounded-full bg-navy-700 px-5 py-1.5 text-sm font-semibold text-white hover:bg-navy-900">{tr("Register")}</Link>
     </>
   );
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
+    <header lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="sticky top-0 z-50 bg-white shadow-sm">
       {/* TOP ROW: always visible */}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
         <div className="flex items-center gap-3 sm:gap-4">
@@ -174,7 +190,7 @@ export default function Header({ departments, services }: { departments: Dept[];
           <Link href="/about#accreditation" title="NABH accredited hospital" aria-label="NABH accredited hospital"
             className="flex items-center gap-2 rounded-full bg-gradient-to-r from-lilac-50 to-white p-1 ring-1 ring-lilac-200 transition hover:ring-lilac-500 xl:pr-4">
             <NabhSeal size={48} />
-            <span className="hidden text-xs font-bold leading-tight text-navy-700 xl:block">NABH<br />Accredited</span>
+            <span className="hidden text-xs font-bold leading-tight text-navy-700 xl:block">NABH<br />{tr("Accredited")}</span>
           </Link>
         </div>
 
@@ -186,7 +202,7 @@ export default function Header({ departments, services }: { departments: Dept[];
           >
             <EMERGENCY.icon size={17} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
             <span className="hidden whitespace-nowrap text-sm font-semibold tracking-wide sm:inline">
-              {EMERGENCY.display}
+              <bdi>{EMERGENCY.display}</bdi>
             </span>
           </a>
 
@@ -210,18 +226,18 @@ export default function Header({ departments, services }: { departments: Dept[];
                   className={`flex items-center gap-1.5 border-b-4 px-4 py-3 text-[15px] font-medium transition-colors ${m.highlight
                     ? `bg-lilac-500 font-semibold text-navy-900 hover:bg-lilac-200 ${openMenu === i || i === activeIdx ? "bg-lilac-200" : ""} ${i === activeIdx ? "border-white" : "border-transparent"}`
                     : `text-white hover:bg-navy-900 ${openMenu === i || i === activeIdx ? "bg-navy-900" : ""} ${i === activeIdx ? "border-lilac-500" : "border-transparent"}`}`}>
-                  <m.icon size={16} strokeWidth={1.8} aria-hidden="true" /> {m.label} <Chevron open={openMenu === i} />
+                  <m.icon size={16} strokeWidth={1.8} aria-hidden="true" /> {tr(m.label)} <Chevron open={openMenu === i} />
                 </button>
                 {openMenu === i && (
                   <ul className="absolute left-0 top-full z-50 w-64 border-t-4 border-lilac-500 bg-white py-2 shadow-xl">
                     {m.items.map(it => it.heading ? (
-                      <li key={it.label} className="px-5 pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
+                      <li key={it.label} className="px-5 pb-1 pt-3 text-xs font-semibold text-lilac-600">{tr(it.label)}</li>
                     ) : (
                       <li key={it.href}>
                         <Link href={it.href} onClick={() => setOpenMenu(null)} aria-current={isCurrent(it.href, pathname, search) ? "page" : undefined}
                           className={`flex items-center gap-3 border-l-4 py-2.5 pl-4 pr-5 text-sm hover:bg-lilac-50 hover:text-navy-700 ${isCurrent(it.href, pathname, search) ? "border-lilac-500 bg-lilac-50 font-semibold text-navy-700" : "border-transparent text-ink"}`}>
                           {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
-                          {it.label}
+                          {tr(it.label)}
                         </Link>
                       </li>
                     ))}
@@ -239,15 +255,15 @@ export default function Header({ departments, services }: { departments: Dept[];
           {MENUS.map((m, i) => (
             <details key={m.label} open={i === activeIdx} className="border-b border-mist">
               <summary className={`flex cursor-pointer list-none items-center justify-between py-3 font-medium ${i === activeIdx ? "-ml-3 border-l-4 border-lilac-500 pl-2 font-bold" : ""} ${m.highlight ? "font-semibold text-lilac-600" : "text-navy-700"}`}>
-                <span className="flex items-center gap-3"><m.icon size={18} strokeWidth={1.8} aria-hidden="true" />{m.label}</span> <Chevron />
+                <span className="flex items-center gap-3"><m.icon size={18} strokeWidth={1.8} aria-hidden="true" />{tr(m.label)}</span> <Chevron />
               </summary>
               <ul className="pb-2 pl-3">
                 {m.items.map(it => it.heading ? (
-                  <li key={it.label} className="pb-1 pt-3 text-xs font-semibold text-lilac-600">{it.label}</li>
+                  <li key={it.label} className="pb-1 pt-3 text-xs font-semibold text-lilac-600">{tr(it.label)}</li>
                 ) : (
                   <li key={it.href}><Link href={it.href} onClick={() => setMobileOpen(false)} aria-current={isCurrent(it.href, pathname, search) ? "page" : undefined} className={`flex items-center gap-3 py-2 text-sm ${isCurrent(it.href, pathname, search) ? "font-bold text-navy-700" : ""}`}>
                     {it.icon && <it.icon size={16} strokeWidth={1.8} className="shrink-0 text-lilac-600" aria-hidden="true" />}
-                    {it.label}
+                    {tr(it.label)}
                   </Link></li>
                 ))}
               </ul>

@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Download, Trash2, Upload } from "lucide-react";
-import { api, ApiError, BASE, tokenStore } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { stamp, useOptions } from "@/lib/admin";
-import { downloadDocument, loadDocuments, type PatientDocument } from "@/lib/documents";
+import { downloadDocument, loadDocuments, toDocument, type PatientDocument } from "@/lib/documents";
 
 const field = "w-full rounded-xl border border-navy-700/25 bg-white px-4 py-2.5 outline-none focus:border-lilac-600 focus:ring-4 focus:ring-lilac-200";
 
@@ -12,19 +12,25 @@ export default function Page() {
   const { user } = useAuth();
   const patients = useOptions("/admin/users", u => (u.role === "PATIENT" ? { value: u.id, label: `${u.name} (${u.phone})` } : null));
   const [pid, setPid] = useState("");
-  const [docs, setDocs] = useState<PatientDocument[] | null>(null);
-  const [type, setType] = useState("REPORT");
+  const [files, setFiles] = useState<{ pid: string; attempt: number; items: PatientDocument[] }>();
+  const [type, setType] = useState("LAB_REPORT");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const docs = files?.pid === pid && files.attempt === attempt ? files.items : null;
+  function choosePatient(value: string) {
+    setPid(value);
+    setMsg(null);
+    setFile(null);
+    if (fileRef.current) fileRef.current.value = "";
+  }
 
   useEffect(() => {
-    if (!pid) { setDocs(null); return; }
+    if (!pid) return;
     let off = false;
-    setDocs(null);
-    loadDocuments(pid).then(r => { if (!off) setDocs(r); }).catch(() => { if (!off) { setDocs([]); setMsg({ ok: false, text: "We could not load this patient's reports." }); } });
+    loadDocuments(pid).then(r => { if (!off) setFiles({ pid, attempt, items: r }); }).catch(() => { if (!off) { setFiles({ pid, attempt, items: [] }); setMsg({ ok: false, text: "We could not load this patient's reports." }); } });
     return () => { off = true; };
   }, [pid, attempt]);
 
@@ -38,9 +44,8 @@ export default function Page() {
     setBusy("upload");
     try {
       const fd = new FormData();
-      fd.append("file", file); fd.append("documentType", type); fd.append("uploadedById", String(user.id));
-      const res = await fetch(`${BASE}/patients/${encodeURIComponent(pid)}/documents`, { method: "POST", headers: { Authorization: `Bearer ${tokenStore.get() ?? ""}` }, body: fd });
-      if (!res.ok) { const b = await res.json().catch(() => null); throw new ApiError(res.status, b?.message ?? b?.error ?? "The upload failed."); }
+      fd.append("file", file); fd.append("documentType", type);
+      await api("/patients/" + encodeURIComponent(pid) + "/documents", { method: "POST", body: fd });
       setFile(null); if (fileRef.current) fileRef.current.value = "";
       setMsg({ ok: true, text: "Uploaded. The patient can now see it under My reports." }); setAttempt(n => n + 1);
     } catch (err) { fail(err, "The upload failed. Please try again."); }
@@ -52,6 +57,16 @@ export default function Page() {
     setBusy(String(d.id)); setMsg(null);
     try { await api(`/documents/${d.id}`, { method: "DELETE" }); setMsg({ ok: true, text: "Deleted." }); setAttempt(n => n + 1); }
     catch (err) { fail(err, "We could not delete it."); }
+    finally { setBusy(null); }
+  }
+
+  async function details(d: PatientDocument) {
+    setBusy(String(d.id));
+    try {
+      const file = toDocument(await api("/documents/" + d.id));
+      const summary = [file.fileName || file.title, file.rawType, file.mime, file.size && Math.ceil(file.size / 1024) + " KB", stamp(file.createdAt), file.uploadedBy === "You" ? "Patient" : file.uploadedBy].filter(Boolean);
+      setMsg({ ok: true, text: summary.join(" · ") });
+    } catch (err) { fail(err, "Could not load file details."); }
     finally { setBusy(null); }
   }
 
@@ -68,14 +83,14 @@ export default function Page() {
       <div className="mt-8 max-w-md">
         <label className="mb-1 block text-sm text-navy-700">Patient</label>
         {patients && patients.length > 0 ? (
-          <select value={pid} onChange={e => setPid(e.target.value)} className={field}>
+          <select value={pid} disabled={!!busy} onChange={e => choosePatient(e.target.value)} className={field}>
             <option value="">Choose a patient…</option>
             {patients.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         ) : (
           <>
-            <input type="number" min={1} value={pid} onChange={e => setPid(e.target.value)} placeholder="Patient account number" className={field} />
-            <p className="mt-1 text-xs text-ink/55">The list of patients is only available to administrators. Enter the patient's account number.</p>
+            <input type="number" min={1} value={pid} disabled={!!busy} onChange={e => choosePatient(e.target.value)} placeholder="Patient account number" className={field} />
+            <p className="mt-1 text-xs text-ink/55">The list of patients is only available to administrators. Enter the patient&apos;s account number.</p>
           </>
         )}
       </div>
@@ -89,7 +104,10 @@ export default function Page() {
               <input ref={fileRef} type="file" accept="application/pdf,image/png,image/jpeg" onChange={e => setFile(e.target.files?.[0] ?? null)} className={field} /></label>
             <label className="block"><span className="mb-1 block text-sm text-navy-700">Type</span>
               <select value={type} onChange={e => setType(e.target.value)} className={field}>
-                <option value="REPORT">Report</option><option value="PRESCRIPTION">Prescription</option><option value="OTHER">Other</option>
+                <option value="LAB_REPORT">Lab report</option>
+                <option value="DISCHARGE_SUMMARY">Discharge summary</option>
+                <option value="INSURANCE_CLAIM">Insurance claim</option>
+                <option value="PRESCRIPTION">Prescription</option><option value="OTHER">Other</option>
               </select></label>
             <button disabled={busy === "upload"} className="inline-flex items-center justify-center gap-2 rounded-full bg-navy-700 px-7 py-2.5 text-white hover:bg-navy-900 disabled:opacity-60">
               <Upload size={16} aria-hidden="true" /> {busy === "upload" ? "Uploading…" : "Upload"}
@@ -106,7 +124,8 @@ export default function Page() {
                     <div><p className="font-display text-2xl text-navy-700">{d.title}</p><p className="text-sm text-ink/60">{d.rawType.replace(/_/g, " ").toLowerCase()} · {stamp(d.createdAt)}</p></div>
                     <div className="flex gap-4 text-sm">
                       <button disabled={busy === String(d.id)} onClick={() => download(d)} className="inline-flex items-center gap-1.5 text-navy-700 hover:underline"><Download size={15} aria-hidden="true" /> Download</button>
-                      <button disabled={busy === String(d.id)} onClick={() => remove(d)} className="inline-flex items-center gap-1.5 text-red-700 hover:underline"><Trash2 size={15} aria-hidden="true" /> Delete</button>
+                      <button disabled={busy === String(d.id)} onClick={() => details(d)} className="text-navy-700 hover:underline">Details</button>
+                      {user?.role === "ADMIN" && <button disabled={busy === String(d.id)} onClick={() => remove(d)} className="inline-flex items-center gap-1.5 text-red-700 hover:underline"><Trash2 size={15} aria-hidden="true" /> Delete</button>}
                     </div>
                   </li>
                 ))}

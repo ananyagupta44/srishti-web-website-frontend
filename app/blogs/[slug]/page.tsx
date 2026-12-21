@@ -6,11 +6,10 @@ import { ArrowRight, Clock } from "@/components/icons";
 import BlogCard from "@/components/BlogCard";
 import { formatDate, getBlog, getBlogs } from "@/lib/content";
 
-type Props = { params: Promise<{ slug: string }> };
+// Slugs are created by staff at runtime.
+export const instant = false;
 
-export async function generateStaticParams() {
-  return (await getBlogs()).map(b => ({ slug: b.slug }));
-}
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const blog = await getBlog((await params).slug);
@@ -27,7 +26,7 @@ export default async function BlogPostPage({ params }: Props) {
     <>
       <article>
         <header className="relative isolate overflow-hidden bg-navy-900 text-white">
-          <Image src={blog.image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-40" />
+          <Image unoptimized={blog.image.startsWith("https://")} src={blog.image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-40" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-900 via-navy-900/70 to-navy-900/40" />
           <div className="mx-auto max-w-3xl px-4 pb-14 pt-24 md:pt-32">
             <Link href="/blogs" className="text-sm font-semibold text-lilac-200 underline-offset-4 hover:underline">&larr; All articles</Link>
@@ -43,7 +42,7 @@ export default async function BlogPostPage({ params }: Props) {
         <div className="mx-auto max-w-3xl px-4 py-14">
           <p className="font-display text-2xl leading-snug text-navy-700 md:text-3xl">{blog.excerpt}</p>
           <div className="mt-8 space-y-6 text-lg leading-relaxed text-ink/85">
-            {blog.body.map((p, i) => <p key={i}>{p}</p>)}
+            {blog.body.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
           </div>
           <p className="mt-10 rounded-2xl bg-lilac-50 p-5 text-sm text-ink/70 ring-1 ring-lilac-200">This article is general information, not medical advice. If you are worried about your health, speak to a doctor.</p>
           <div className="mt-8 flex flex-wrap gap-3">

@@ -1,4 +1,5 @@
 
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     "Srishti Hospital is a 100-bedded, NABH-accredited multispecialty hospital in Jaipur.",
 };
 
-const EMERGENCY_TEL = "+910000000000";
+const EMERGENCY_TEL = SITE.emergencyTel;
 const HELPLINE = { display: "0141-4390000", tel: "+911414390000" };
 const ADDRESS =
   "F1 & F10, Central Spine, Mahal Road, Jagatpura, Jaipur, Rajasthan";

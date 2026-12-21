@@ -1,18 +1,19 @@
 import path from "node:path";
-import { InferenceSession, Tensor } from "onnxruntime-node";
+import { readFile } from "node:fs/promises";
+import { env, InferenceSession, Tensor } from "onnxruntime-web";
 import sharp from "sharp";
 
 // Load MODNet once per server process, only when a portrait is uploaded.
 let session: Promise<InferenceSession> | undefined;
 
 function portraitModel() {
-  session ??= InferenceSession.create(path.join(process.cwd(), "models", "modnet.onnx"), {
-    executionProviders: ["cpu"],
-    intraOpNumThreads: 2,
-  }).catch(error => {
-    session = undefined;
-    throw error;
-  });
+  env.wasm.numThreads = 1;
+  session ??= readFile(path.join(process.cwd(), "models", "modnet.onnx"))
+    .then(bytes => InferenceSession.create(new Uint8Array(bytes), { executionProviders: ["wasm"] }))
+    .catch(error => {
+      session = undefined;
+      throw error;
+    });
   return session;
 }
 

@@ -1,6 +1,6 @@
 import { api, ApiError, BASE, listOf, MOCK_AUTH, tokenStore } from "./api";
 
-export type DocOf = "LAB" | "IMAGING" | "PRESCRIPTION" | "DISCHARGE" | "BILL" | "OTHER";
+export type DocCategory = "LAB" | "IMAGING" | "PRESCRIPTION" | "DISCHARGE" | "BILL" | "OTHER";
 
 export interface PatientDocument {
   id: number | string; title: string; rawType: string; category: DocCategory;
@@ -26,7 +26,7 @@ const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Matches PatientDocumentResponseDTO: id, patientId, uploadedById, documentType, originalFilename,
 // contentType, fileSize, createdAt. There is no title field, so the title comes from the file name.
-function toDocument(r: Record<string, any>): PatientDocument {
+export function toDocument(r: Record<string, any>): PatientDocument {
   const rawType = String(r.documentType ?? r.document_type ?? r.type ?? "OTHER");
   const file = String(r.originalFilename ?? r.fileName ?? r.file_name ?? r.file ?? "").split("?")[0].split("/").pop() ?? "";
   const base = file ? safeDecode(file).replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim().replace(/^./, c => c.toUpperCase()) : "";
@@ -64,8 +64,17 @@ function mockDocuments(): PatientDocument[] {
 // GET /api/patients/{patientId}/documents (returns a page, so listOf reads its content list)
 export async function loadDocuments(patientId: number | string): Promise<PatientDocument[]> {
   if (MOCK_AUTH) return mockDocuments();
-  const raw = await api(`/patients/${encodeURIComponent(String(patientId))}/documents?size=100&sort=createdAt,desc`);
-  return listOf<Record<string, unknown>>(raw).map(toDocument);
+  const path = "/patients/" + encodeURIComponent(String(patientId)) + "/documents?size=100&sort=createdAt,desc";
+  const files: PatientDocument[] = [];
+  let page = 0;
+  let pages = 1;
+  while (page < pages) {
+    const raw = await api<{ totalPages?: number; page?: { totalPages?: number } }>(path + "&page=" + page);
+    files.push(...listOf<Record<string, unknown>>(raw).map(toDocument));
+    pages = raw?.totalPages ?? raw?.page?.totalPages ?? 1;
+    page++;
+  }
+  return files;
 }
 
 // ---------- Download ----------

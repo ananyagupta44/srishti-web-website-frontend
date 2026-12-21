@@ -47,7 +47,7 @@ interface HomeNursingRequest {
   createdAt: string;
 }
 
-const STATUS: Record<string, { label: string; cls: string; icon: LucideIcon }> = {
+const STATUS: Record<string, { label: string; cls: string; icon: IconType }> = {
   PENDING: { label: "Pending", cls: "bg-amber-100 text-amber-900", icon: Clock },
   CONFIRMED: { label: "Confirmed", cls: "bg-emerald-100 text-emerald-900", icon: CircleCheck },
   CONTACTED: { label: "Contacted", cls: "bg-sky-100 text-sky-900", icon: PhoneCall },
@@ -57,7 +57,7 @@ const STATUS: Record<string, { label: string; cls: string; icon: LucideIcon }> =
   REJECTED: { label: "Rejected", cls: "bg-red-100 text-red-800", icon: Ban },
 };
 
-const TYPE: Record<Appointment["kind"], { label: string; icon: LucideIcon }> = {
+const TYPE: Record<Appointment["kind"], { label: string; icon: IconType }> = {
   DOCTOR: { label: "Doctor visit", icon: Stethoscope },
   TEST: { label: "Test", icon: FlaskConical },
   TREATMENT: { label: "Treatment", icon: HeartPulse },

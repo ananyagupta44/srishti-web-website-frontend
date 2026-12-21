@@ -44,7 +44,7 @@ function VideoDialog({ story, onClose }: { story: Story; onClose: () => void }) 
               allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="absolute inset-0 h-full w-full" />
           ) : failed ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-white">
-              <Image src={story.poster} alt="" fill sizes="900px" className="-z-0 object-cover opacity-30" />
+              <Image unoptimized={story.poster.startsWith("https://")} src={story.poster} alt="" fill sizes="900px" className="-z-0 object-cover opacity-30" />
               <p className="relative font-display text-3xl font-bold">Video coming soon</p>
               <p className="relative text-white/75">This story will be available shortly.</p>
             </div>
@@ -67,11 +67,11 @@ export default function StoryCard({ story, className = "" }: { story: Story; cla
       <style>{CSS}</style>
       <button type="button" onClick={() => setOpen(true)} aria-label={`Play ${story.name}'s story`}
         className={`group relative block aspect-[3/4] w-full overflow-hidden rounded-3xl bg-navy-900 text-left text-white shadow-[0_18px_44px_rgba(7,24,48,0.45)] outline-none transition duration-500 hover:-translate-y-2 focus-visible:ring-4 focus-visible:ring-lilac-500 ${className}`}>
-        <Image src={story.poster} alt="" fill sizes="(min-width: 1024px) 320px, 75vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />
+        <Image unoptimized={story.poster.startsWith("https://")} src={story.poster} alt="" fill sizes="(min-width: 1024px) 320px, 75vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/40 to-navy-900/10" />
 
         <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-navy-700 backdrop-blur">{story.department}</span>
-        <span className="absolute right-4 top-4 rounded-full bg-black/50 px-2.5 py-1 text-xs font-semibold backdrop-blur">{story.duration}</span>
+        {story.duration && <span className="absolute right-4 top-4 rounded-full bg-black/50 px-2.5 py-1 text-xs font-semibold backdrop-blur">{story.duration}</span>}
 
         <span className="absolute left-1/2 top-[38%] flex -translate-x-1/2 -translate-y-1/2 items-center justify-center">
           <span aria-hidden="true" className="sc-ring absolute h-20 w-20 rounded-full bg-white/60" />

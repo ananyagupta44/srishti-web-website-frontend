@@ -1,8 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["onnxruntime-node"],
-  outputFileTracingIncludes: { "/api/doctor-photos": ["./models/modnet.onnx"] },
+  serverExternalPackages: ["onnxruntime-web"],
+  outputFileTracingIncludes: {
+    "/api/doctor-photos": [
+      "./models/modnet.onnx",
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}",
+    ],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

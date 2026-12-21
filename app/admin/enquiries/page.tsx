@@ -1,6 +1,8 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import Appointments from "@/components/admin/Appointments";
 import Chip from "@/components/admin/Chip";
 import ResourceManager, { type Config } from "@/components/admin/ResourceManager";
 import { pretty, stamp } from "@/lib/admin";
@@ -56,26 +58,6 @@ interface HNR {
   createdAt?: string;
 }
 
-interface Appt {
-  id: number;
-  patientId?: number;
-  patientName?: string;
-  doctorId?: number | null;
-  doctorName?: string | null;
-  serviceId?: number | null;
-  serviceName?: string | null;
-  type: "DOCTOR" | "TEST" | "TREATMENT" | string;
-  preferredAt?: string;
-  startAt?: string;
-  endAt?: string;
-  patientTimeZone?: string;
-  status: string;
-  reason?: string | null;
-  collectionType?: "HOME" | "HOSPITAL" | string | null;
-  collectionAddress?: string | null;
-  cancellationReason?: string | null;
-  createdAt?: string;
-}
 
 const tone = (s: string) =>
   ["PENDING", "NEW"].includes(s)
@@ -91,26 +73,13 @@ const sel = (arr: string[]) => arr.map((v) => ({ value: v, label: pretty(v) }));
 const byDate = (a: { createdAt?: string }, b: { createdAt?: string }) =>
   (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
 
-function fmtSlot(iso?: string, tz?: string) {
-  if (!iso) return "—";
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      ...(tz ? { timeZone: tz } : {}),
-    }).format(new Date(iso));
-  } catch {
-    return stamp(iso);
-  }
-}
-
-/* 1. Package Enquiries (/api/package-enquiries) */
 const pkg: Config<PE> = {
   title: "Package enquiries",
   subtitle: "People who asked about a health checkup package. Contact them, then update the status.",
   noun: "enquiry",
   editTitle: "Update package enquiry",
   listPath: "/package-enquiries",
+  detailPath: r => "/package-enquiries/" + r.id,
   idOf: (r) => r.id,
   sort: byDate,
   columns: [
@@ -237,6 +206,7 @@ const gen: Config<GE> = {
     status: v.status,
     staffResponse: v.staffResponse.trim() || undefined,
   }),
+  adminDelete: true,
   deletePath: (r) => `/enquiries/${r.id}`,
 };
 
@@ -246,6 +216,7 @@ const nursing: Config<HNR> = {
   subtitle: "Patient requests for home nursing visits. Confirm, complete, or cancel scheduled visits.",
   noun: "request",
   editTitle: "Update home nursing request",
+  detailPath: r => "/home-nursing-requests/" + r.id,
   listPath: "/home-nursing-requests?size=200&sort=createdAt,desc",
   idOf: (r) => r.id,
   sort: byDate,
@@ -290,169 +261,24 @@ const nursing: Config<HNR> = {
       <p className="mt-2 whitespace-pre-line">Address: {r.address}</p>
     </>
   ),
-  fields: [
-    {
-      key: "status",
-      label: "Status",
-      type: "select",
-      required: true,
-      options: sel(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
-      hint: "Allowed transitions: PENDING → CONFIRMED / CANCELLED, CONFIRMED → COMPLETED / CANCELLED.",
-    },
-  ],
-  toForm: (r) => ({ status: r?.status ?? "PENDING" }),
+  fields: [],
+  canEdit: r => ["PENDING", "CONFIRMED"].includes(r.status),
+  editFields: r => [{
+    key: "status", label: "New status", type: "select", required: true,
+    options: sel(r.status === "PENDING" ? ["CONFIRMED", "CANCELLED"] : ["COMPLETED", "CANCELLED"]),
+  }],
+  toForm: () => ({ status: "" }),
   updatePath: (r) => `/home-nursing-requests/${r.id}/status`,
   updateMethod: "PATCH",
   toUpdate: (v) => ({ status: v.status }),
   deletePath: (r) => `/home-nursing-requests/${r.id}`,
 };
 
-/* 4. Lab Tests & Home Sample Collection (/api/appointments filtered to TEST) */
-const tests: Config<Appt> = {
-  title: "Test & home sample collection",
-  subtitle: "Diagnostic lab test bookings including HOME sample collection and HOSPITAL visits.",
-  noun: "test booking",
-  editTitle: "Update test booking",
-  listPath: "/appointments",
-  filter: (r) => r.type === "TEST",
-  idOf: (r) => r.id,
-  sort: byDate,
-  columns: [
-    { label: "Preferred slot", cell: (r) => fmtSlot(r.startAt || r.preferredAt, r.patientTimeZone) },
-    { label: "Patient", cell: (r) => r.patientName || `#${r.patientId ?? "—"}` },
-    { label: "Test / Service", cell: (r) => r.serviceName || "—" },
-    {
-      label: "Collection",
-      cell: (r) =>
-        r.collectionType === "HOME" ? (
-          <>
-            <span className="font-semibold text-navy-700">Home collection</span>
-            <span className="block max-w-xs truncate text-xs text-ink/60">
-              {r.collectionAddress || "Address not specified"}
-            </span>
-          </>
-        ) : (
-          <span>{pretty(r.collectionType || "HOSPITAL")}</span>
-        ),
-    },
-    { label: "Status", cell: (r) => <Chip tone={tone(r.status)}>{pretty(r.status)}</Chip> },
-  ],
-  details: (r) => (
-    <>
-      <p>
-        <b className="font-medium">{r.patientName}</b> · Test: <b>{r.serviceName || "—"}</b>
-      </p>
-      <p className="mt-1">Slot: {fmtSlot(r.startAt || r.preferredAt, r.patientTimeZone)}</p>
-      <p className="mt-1">
-        Collection mode: <b>{pretty(r.collectionType || "HOSPITAL")}</b>
-      </p>
-      {r.collectionAddress && (
-        <p className="mt-1 whitespace-pre-line">Collection address: {r.collectionAddress}</p>
-      )}
-      {r.reason && <p className="mt-2 whitespace-pre-line">Notes: {r.reason}</p>}
-      {r.cancellationReason && (
-        <p className="mt-1 text-red-700">Reason: {r.cancellationReason}</p>
-      )}
-    </>
-  ),
-  fields: [
-    {
-      key: "status",
-      label: "Status",
-      type: "select",
-      required: true,
-      options: sel(["PENDING", "CONFIRMED", "COMPLETED", "REJECTED", "CANCELLED"]),
-    },
-    {
-      key: "cancellationReason",
-      label: "Rejection / cancellation reason",
-      type: "textarea",
-      hint: "Required when rejecting or cancelling a booking; sent to the patient.",
-    },
-  ],
-  toForm: (r) => ({
-    status: r?.status ?? "PENDING",
-    cancellationReason: r?.cancellationReason ?? "",
-  }),
-  updatePath: (r) => `/appointments/${r.id}/status`,
-  updateMethod: "PATCH",
-  toUpdate: (v) => ({
-    status: v.status,
-    cancellationReason: v.cancellationReason.trim() || null,
-  }),
-  deletePath: (r) => `/appointments/${r.id}`,
-};
-
-/* 5. Treatment Bookings (/api/appointments filtered to TREATMENT) */
-const treatments: Config<Appt> = {
-  title: "Treatment bookings",
-  subtitle: "Scheduled hospital treatment and therapy requests.",
-  noun: "treatment booking",
-  editTitle: "Update treatment booking",
-  listPath: "/appointments",
-  filter: (r) => r.type === "TREATMENT",
-  idOf: (r) => r.id,
-  sort: byDate,
-  columns: [
-    { label: "Preferred slot", cell: (r) => fmtSlot(r.startAt || r.preferredAt, r.patientTimeZone) },
-    { label: "Patient", cell: (r) => r.patientName || `#${r.patientId ?? "—"}` },
-    {
-      label: "Treatment & Doctor",
-      cell: (r) => (
-        <>
-          {r.serviceName || "—"}
-          {r.doctorName && <span className="block text-xs text-ink/55">{r.doctorName}</span>}
-        </>
-      ),
-    },
-    { label: "Reason", cell: (r) => r.reason || "—", className: "max-w-xs truncate" },
-    { label: "Status", cell: (r) => <Chip tone={tone(r.status)}>{pretty(r.status)}</Chip> },
-  ],
-  details: (r) => (
-    <>
-      <p>
-        <b className="font-medium">{r.patientName}</b> · Treatment: <b>{r.serviceName || "—"}</b>
-      </p>
-      <p className="mt-1">Slot: {fmtSlot(r.startAt || r.preferredAt, r.patientTimeZone)}</p>
-      {r.doctorName && <p className="mt-1">Assigned doctor: {r.doctorName}</p>}
-      {r.reason && <p className="mt-2 whitespace-pre-line">Reason: {r.reason}</p>}
-      {r.cancellationReason && (
-        <p className="mt-1 text-red-700">Reason: {r.cancellationReason}</p>
-      )}
-    </>
-  ),
-  fields: [
-    {
-      key: "status",
-      label: "Status",
-      type: "select",
-      required: true,
-      options: sel(["PENDING", "CONFIRMED", "COMPLETED", "REJECTED", "CANCELLED"]),
-    },
-    {
-      key: "cancellationReason",
-      label: "Rejection / cancellation reason",
-      type: "textarea",
-      hint: "Optional note sent to the patient if rejected or cancelled.",
-    },
-  ],
-  toForm: (r) => ({
-    status: r?.status ?? "PENDING",
-    cancellationReason: r?.cancellationReason ?? "",
-  }),
-  updatePath: (r) => `/appointments/${r.id}/status`,
-  updateMethod: "PATCH",
-  toUpdate: (v) => ({
-    status: v.status,
-    cancellationReason: v.cancellationReason.trim() || null,
-  }),
-  deletePath: (r) => `/appointments/${r.id}`,
-};
-
 type TabKey = "pkg" | "gen" | "nursing" | "tests" | "treatments";
 
 export default function Page() {
-  const [tab, setTab] = useState<TabKey>("pkg");
+  const query = useSearchParams();
+  const [tab, setTab] = useState<TabKey>(query.has("nursing") ? "nursing" : query.has("general") ? "gen" : "pkg");
 
   const t = (id: TabKey, label: string) => (
     <button
@@ -481,8 +307,8 @@ export default function Page() {
       {tab === "pkg" && <ResourceManager key="pkg" cfg={pkg} />}
       {tab === "gen" && <ResourceManager key="gen" cfg={gen} />}
       {tab === "nursing" && <ResourceManager key="nursing" cfg={nursing} />}
-      {tab === "tests" && <ResourceManager key="tests" cfg={tests} />}
-      {tab === "treatments" && <ResourceManager key="treatments" cfg={treatments} />}
+      {tab === "tests" && <Appointments type="TEST" />}
+      {tab === "treatments" && <Appointments type="TREATMENT" />}
     </>
   );
 }

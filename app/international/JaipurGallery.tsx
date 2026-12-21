@@ -1,4 +1,5 @@
 "use client";
+import { useCare } from "./language";
 
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -37,6 +38,7 @@ function LandmarkPhoto({ photo, alt, name, featured }: typeof landmarks[number] 
 }
 
 export default function JaipurGallery() {
+  const { tr } = useCare();
   const dialog = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const selected = landmarks[active ?? 0];
@@ -51,7 +53,7 @@ export default function JaipurGallery() {
       <button
         key={name}
         type="button"
-        aria-label={`View photo of ${name}`}
+        aria-label={tr("View photo") + " · " + name}
         aria-haspopup="dialog"
         onClick={() => {
           setActive(index);
@@ -75,9 +77,9 @@ export default function JaipurGallery() {
         {previews.slice(0, 3)}
       </div>
       <div className="lg:col-span-2">
-        <h3 className="font-display text-3xl font-bold text-navy-700">More places to explore in Jaipur</h3>
+        <h3 className="font-display text-3xl font-bold text-navy-700">{tr("More places to explore in Jaipur")}</h3>
         <p className="mt-2 max-w-2xl text-ink/75">
-          Your family can explore Jaipur between visits. If you would like to join them, check with your care team first.
+          {tr("Your family can explore Jaipur between visits. If you would like to join them, check with your care team first.")}
         </p>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
           {previews.slice(3)}
@@ -86,7 +88,7 @@ export default function JaipurGallery() {
       <dialog
         ref={dialog}
         onClose={() => setActive(null)}
-        aria-label="Jaipur landmarks"
+        aria-label={tr("Jaipur landmarks")}
         className="m-auto w-[min(94vw,60rem)] rounded-3xl bg-navy-900 text-white backdrop:bg-navy-900/85 backdrop:backdrop-blur-sm"
         onKeyDown={event => {
           if (event.key === "ArrowLeft") move(-1);
@@ -108,19 +110,19 @@ export default function JaipurGallery() {
               className="animate-rise object-contain"
             />
           )}
-          <button type="button" aria-label="Close gallery" className={`${control} absolute top-3 right-3 bg-navy-900/90! hover:bg-navy-700!`} onClick={() => dialog.current?.close()}>
+          <button type="button" aria-label={tr("Close gallery")} className={`${control} absolute top-3 right-3 bg-navy-900/90! hover:bg-navy-700!`} onClick={() => dialog.current?.close()}>
             <X size={20} aria-hidden="true" />
           </button>
         </div>
         <div className="flex items-center justify-between p-4">
-          <button type="button" aria-label="Previous photo" className={control} onClick={() => move(-1)}>
+          <button type="button" aria-label={tr("Previous photo")} className={control} onClick={() => move(-1)}>
             <ChevronLeft aria-hidden="true" />
           </button>
           <p aria-live="polite" className="px-2 text-center font-display text-lg sm:text-xl">
             {selected.name}
             <span className="block text-xs text-lilac-200">{(active ?? 0) + 1} of {landmarks.length}</span>
           </p>
-          <button type="button" aria-label="Next photo" className={control} onClick={() => move(1)}>
+          <button type="button" aria-label={tr("Next photo")} className={control} onClick={() => move(1)}>
             <ChevronRight aria-hidden="true" />
           </button>
         </div>

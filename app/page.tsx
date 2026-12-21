@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import HeroCarousel from "@/components/HeroCarousel";
 import QuickPanel from "@/components/QuickPanel";
 import Specialities from "@/components/Specialities";
@@ -31,9 +32,9 @@ export default async function Home() {
       <CorporatePartners preview />
       <WhySrishti />
       <DoctorsShowcase doctors={doctors} />
-      <PatientStoriesSection />
+      <Suspense fallback={null}><PatientStoriesSection /></Suspense>
       <Awards />
-      <BlogsSection />
+      <Suspense fallback={null}><BlogsSection /></Suspense>
       <FaqTeaser faqs={faqs} />
       <EmergencyBand />
     </>

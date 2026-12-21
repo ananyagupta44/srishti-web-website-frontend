@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { api, ApiError, listOf } from "@/lib/api";
 import type { Option } from "@/lib/admin";
+import { useAuth } from "@/lib/auth";
 import Chip from "./Chip";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -16,13 +17,20 @@ export interface Config<T> {
   listPath: string; idOf: (row: T) => string | number; normalise?: (raw: any) => T;
   sort?: (a: T, b: T) => number; searchText?: (row: T) => string;
   columns: Column<T>[];
+  filter?: (row: T) => boolean;
+  detailPath?: (row: T) => string;
+  view?: (row: T, saved: (message: string) => void) => ReactNode;
+  loadBeforeEdit?: boolean;
+  adminDelete?: boolean;
+  canEdit?: (row: T) => boolean;
+  editFields?: (row: T) => Field[];
   fields?: Field[]; editTitle?: string; details?: (row: T) => ReactNode;
   extraFields?: (row: T | null) => ReactNode;
   prepare?: (v: Record<string, string>, form: FormData) => Promise<Record<string, string>>;
   toForm?: (row: T | null) => Record<string, string>;
-  createPath?: string; toCreate?: (v: Record<string, string>) => unknown;
-  updatePath?: (row: T) => string; updateMethod?: "PUT" | "PATCH"; toUpdate?: (v: Record<string, string>, row: T) => unknown;
-  afterSave?: (v: Record<string, string>, saved: unknown, row: T | null) => Promise<void>;
+  createPath?: string; toCreate?: (v: Record<string, string>, form: FormData) => unknown;
+  updatePath?: (row: T) => string; updateMethod?: "PUT" | "PATCH"; toUpdate?: (v: Record<string, string>, row: T, form: FormData) => unknown;
+  afterSave?: (v: Record<string, string>, saved: unknown, row: T | null, form: FormData) => Promise<void>;
   deletePath?: (row: T) => string;
   isActive?: (row: T) => boolean; toggle?: (row: T, active: boolean) => { path: string; method?: string };
   actions?: RowAction<T>[];
@@ -60,8 +68,12 @@ function FieldInput({ f, value, error, onChange }: { f: Field; value: string; er
 }
 
 export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
-  const [rows, setRows] = useState<T[] | null>(null);
-  const [error, setError] = useState("");
+  const { user } = useAuth();
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState<{ path: string; attempt: number; pages: number; rows: T[]; error?: string }>();
+  const [record, setRecord] = useState<T | null>(null);
+  const detailPath = cfg.detailPath ?? cfg.updatePath;
+  const path = page ? cfg.listPath + (cfg.listPath.includes("?") ? "&" : "?") + "page=" + page : cfg.listPath;
   const [attempt, setAttempt] = useState(0);
   const [q, setQ] = useState("");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -74,27 +86,51 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
   const [confirm, setConfirm] = useState<{ text: string; label: string; yes: () => void } | null>(null);
   const reload = () => setAttempt(n => n + 1);
 
+  const current = result?.path === path && result.attempt === attempt ? result : undefined;
+  const { rows, error, pages = 1 } = current ?? {};
   useEffect(() => {
     let off = false;
-    setRows(null); setError("");
-    api<unknown>(cfg.listPath)
-      .then(r => { if (!off) setRows(listOf<any>(r).map(cfg.normalise ?? ((x: any) => x as T))); })
-      .catch(e => { if (!off) setError(e instanceof ApiError && e.status === 403 ? "Your account does not have permission to see this." : "We could not load this list."); });
+    api<{ totalPages?: number; page?: { totalPages?: number } }>(path)
+      .then(r => {
+        if (off) return;
+        const pages = r?.totalPages ?? r?.page?.totalPages ?? 1;
+        if (page > 0 && page >= pages) { setPage(Math.max(0, pages - 1)); return; }
+        const rows = listOf<any>(r).map(cfg.normalise ?? ((x: any) => x as T));
+        setResult({ path, attempt, pages, rows });
+      })
+      .catch(e => {
+        if (!off) setResult({ path, attempt, pages: 1, rows: [], error: e instanceof ApiError && e.status === 403
+          ? "Your account does not have permission to see this." : "We could not load this list." });
+      });
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cfg.listPath, attempt]);
+  }, [path, page, attempt]);
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const list = (rows ?? []).filter(r => !t || (cfg.searchText ? cfg.searchText(r) : JSON.stringify(r)).toLowerCase().includes(t));
+    const list = (rows ?? []).filter(r => !cfg.filter || cfg.filter(r)).filter(r => !t || (cfg.searchText ? cfg.searchText(r) : JSON.stringify(r)).toLowerCase().includes(t));
     return cfg.sort ? list.sort(cfg.sort) : list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, q]);
+  }, [rows, q, cfg]);
+
+  async function inspect(row: T, edit = false) {
+    if (!detailPath || busy) return;
+    setBusy(String(cfg.idOf(row)));
+    setNotice(null);
+    try {
+      const raw = await api<T>(detailPath(row));
+      if (!raw) throw new Error();
+      const item = cfg.normalise ? cfg.normalise(raw) : raw;
+      if (edit) openForm(item);
+      else setRecord(item);
+    } catch (e) {
+      setNotice({ ok: false, text: e instanceof ApiError ? e.message : "Could not open the record." });
+    } finally { setBusy(null); }
+  }
 
   function openForm(row: T | null) {
     setValues(cfg.toForm ? cfg.toForm(row) : {}); setErrs({}); setFormError(""); setForm({ row });
   }
-  const visible = (cfg.fields ?? []).filter(f => (!f.createOnly || !form?.row) && (!f.editOnly || !!form?.row));
+  const visible = (form?.row && cfg.editFields ? cfg.editFields(form.row) : cfg.fields ?? []).filter(f => (!f.createOnly || !form?.row) && (!f.editOnly || !!form?.row));
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -107,11 +143,26 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
     setSaving(true); setFormError("");
     try {
       const editing = form.row;
-      const prepared = cfg.prepare ? await cfg.prepare(values, new FormData(e.currentTarget)) : values;
+      const formData = new FormData(e.currentTarget);
+      const prepared = cfg.prepare ? await cfg.prepare(values, formData) : values;
+      const payload = editing
+        ? cfg.toUpdate?.(prepared, editing, formData) ?? prepared
+        : cfg.toCreate?.(prepared, formData) ?? prepared;
+      const body = payload instanceof FormData ? payload : JSON.stringify(payload);
       const saved = editing
-        ? await api(cfg.updatePath!(editing), { method: cfg.updateMethod ?? "PUT", body: JSON.stringify(cfg.toUpdate ? cfg.toUpdate(prepared, editing) : prepared) })
-        : await api(cfg.createPath!, { method: "POST", body: JSON.stringify(cfg.toCreate ? cfg.toCreate(prepared) : prepared) });
-      if (cfg.afterSave) await cfg.afterSave(prepared, saved, editing);
+        ? await api(cfg.updatePath!(editing), { method: cfg.updateMethod ?? "PUT", body })
+        : await api(cfg.createPath!, { method: "POST", body });
+      if (cfg.afterSave) {
+        try {
+          await cfg.afterSave(prepared, saved, editing, formData);
+        } catch (cause) {
+          // The primary save already succeeded. Never retry it as a second create.
+          setForm(null);
+          setNotice({ ok: false, text: cause instanceof Error ? cause.message : "Record saved. The additional upload failed." });
+          reload();
+          return;
+        }
+      }
       setForm(null); setNotice({ ok: true, text: editing ? "Changes saved." : `${cfg.noun[0].toUpperCase()}${cfg.noun.slice(1)} added.` }); reload();
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrs(err.fields);
@@ -147,7 +198,7 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
         <label className="relative ml-auto block w-full sm:w-64">
           <span className="sr-only">Search</span>
           <Search size={16} strokeWidth={1.5} aria-hidden="true" className="absolute left-0 top-1/2 -translate-y-1/2 text-navy-700/60" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search"
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={pages > 1 ? "Search this page" : "Search"}
             className="w-full border-b border-navy-700/30 bg-transparent py-2 pl-6 pr-6 outline-none transition-colors focus:border-lilac-600" />
           {q && <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-navy-700"><X size={14} aria-hidden="true" /></button>}
         </label>
@@ -187,17 +238,18 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
                   return (
                     <tr key={id} className="border-b border-navy-700/10 last:border-0 hover:bg-lilac-50/60">
                       {cfg.columns.map(c => <td key={c.label} className={`px-5 py-4 align-top ${c.className ?? ""}`}>{c.cell(r)}</td>)}
-                      {cfg.isActive && <td className="px-5 py-4 align-top"><Chip tone={active ? "good" : "muted"}>{active ? "Active" : "Hidden"}</Chip></td>}
+                      {cfg.isActive && <td className="px-5 py-4 align-top"><Chip tone={active ? "good" : "muted"}>{active ? "Active" : "Inactive"}</Chip></td>}
                       <td className="px-5 py-4 align-top">
                         <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
-                          {cfg.fields && cfg.updatePath && <button onClick={() => openForm(r)} className={link}>{cfg.editTitle ? "Update" : "Edit"}</button>}
+                          {detailPath && <button disabled={busy !== null} onClick={() => inspect(r)} className={link}>View</button>}
+                          {cfg.fields && cfg.updatePath && (!cfg.canEdit || cfg.canEdit(r)) && <button disabled={busy !== null} onClick={() => cfg.loadBeforeEdit ? inspect(r, true) : openForm(r)} className={link}>{cfg.editTitle ? "Update" : "Edit"}</button>}
                           {(cfg.actions ?? []).filter(a => !a.show || a.show(r)).map(a => (
                             <button key={a.label} disabled={working} className={`${link} ${a.danger ? "!text-red-700" : ""}`}
                               onClick={() => a.confirm ? setConfirm({ text: a.confirm, label: a.label, yes: () => run(id, () => a.run(r), a.done) }) : run(id, () => a.run(r), a.done)}>{a.label}</button>
                           ))}
                           {cfg.toggle && <button disabled={working} className={link}
-                            onClick={() => { const t = cfg.toggle!(r, !active); run(id, () => api(t.path, { method: t.method ?? "PATCH" }), active ? "Hidden from the website." : "Now showing on the website."); }}>{active ? "Hide" : "Show"}</button>}
-                          {cfg.deletePath && <button disabled={working} className={`${link} !text-red-700`}
+                            onClick={() => { const t = cfg.toggle!(r, !active); run(id, () => api(t.path, { method: t.method ?? "PATCH" }), active ? "Deactivated." : "Activated."); }}>{active ? "Deactivate" : "Activate"}</button>}
+                          {cfg.deletePath && (!cfg.adminDelete || user?.role === "ADMIN") && <button disabled={working} className={`${link} !text-red-700`}
                             onClick={() => setConfirm({ text: `Delete this ${cfg.noun}? This cannot be undone.`, label: "Delete", yes: () => run(id, () => api(cfg.deletePath!(r), { method: "DELETE" }), "Deleted.") })}>Delete</button>}
                         </div>
                       </td>
@@ -210,13 +262,42 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
         )}
       </div>
 
+      {pages > 1 && (
+        <nav aria-label="List pages" className="mt-5 flex items-center justify-end gap-4 text-sm">
+          <button className={link} disabled={!page} onClick={() => { setPage(page - 1); setQ(""); }}>Previous</button>
+          <span>Page {page + 1} of {pages}</span>
+          <button className={link} disabled={page + 1 >= pages} onClick={() => { setPage(page + 1); setQ(""); }}>Next</button>
+        </nav>
+      )}
+
+      {record && (
+        <dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => setRecord(null)}
+          aria-label={cfg.title + " details"} className="fixed m-auto max-h-[85dvh] w-[94%] max-w-2xl overflow-y-auto rounded-3xl bg-white p-7 text-ink shadow-2xl backdrop:bg-navy-900/60">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="font-display text-3xl text-navy-700">{cfg.title} #{cfg.idOf(record)}</h2>
+            <button aria-label="Close" onClick={() => setRecord(null)}><X size={20} /></button>
+          </div>
+          <dl className="grid gap-4 rounded-xl bg-lilac-50 p-4 text-sm sm:grid-cols-2">
+            {cfg.columns.map(c => <div key={c.label} className="min-w-0 break-words">
+              <dt className="mb-1 text-xs uppercase tracking-wide text-ink/60">{c.label}</dt>
+              <dd>{c.cell(record)}</dd>
+            </div>)}
+            {cfg.isActive && <div><dt>Status</dt><dd>{cfg.isActive(record) ? "Active" : "Inactive"}</dd></div>}
+          </dl>
+          <div className="mt-5 space-y-4 text-sm">
+            {cfg.details?.(record)}
+            {cfg.view?.(record, text => { setRecord(null); setNotice({ ok: true, text }); reload(); })}
+          </div>
+        </dialog>
+      )}
+
       {form && (
-        <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-navy-900/60 p-4 sm:items-center" onKeyDown={e => e.key === "Escape" && setForm(null)}>
+        <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-navy-900/60 p-4 sm:items-center" onKeyDown={e => e.key === "Escape" && !saving && setForm(null)}>
           <form onSubmit={save} noValidate role="dialog" aria-modal="true" aria-label={form.row ? (cfg.editTitle ?? `Edit ${cfg.noun}`) : `Add ${cfg.noun}`}
             className="my-8 w-full max-w-2xl rounded-3xl bg-white p-7 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <h2 className="font-display text-3xl text-navy-700">{form.row ? (cfg.editTitle ?? `Edit ${cfg.noun}`) : `Add ${cfg.noun}`}</h2>
-              <button type="button" onClick={() => setForm(null)} aria-label="Close" className="rounded-full p-2 text-navy-700 hover:bg-lilac-50"><X size={20} aria-hidden="true" /></button>
+              <button type="button" disabled={saving} onClick={() => setForm(null)} aria-label="Close" className="rounded-full p-2 text-navy-700 hover:bg-lilac-50"><X size={20} aria-hidden="true" /></button>
             </div>
             {cfg.details && form.row && <div className="mt-5 rounded-xl bg-lilac-50 p-4 text-sm text-ink/80">{cfg.details(form.row)}</div>}
             <fieldset disabled={saving} className="mt-6 grid min-w-0 gap-x-4 gap-y-4 sm:grid-cols-2">
@@ -225,7 +306,7 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
             </fieldset>
             {formError && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
             <div className="mt-7 flex justify-end gap-3">
-              <button type="button" onClick={() => setForm(null)} className="rounded-full border border-navy-700 px-6 py-2.5 text-navy-700 hover:bg-navy-700 hover:text-white">Cancel</button>
+              <button type="button" disabled={saving} onClick={() => setForm(null)} className="rounded-full border border-navy-700 px-6 py-2.5 text-navy-700 hover:bg-navy-700 hover:text-white">Cancel</button>
               <button disabled={saving} className="rounded-full bg-navy-700 px-8 py-2.5 text-white hover:bg-navy-900 disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
             </div>
           </form>
@@ -238,7 +319,7 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
             <p className="text-lg text-navy-700">{confirm.text}</p>
             <div className="mt-6 flex justify-end gap-3">
               <button onClick={() => setConfirm(null)} className="rounded-full border border-navy-700 px-6 py-2 text-navy-700 hover:bg-navy-700 hover:text-white">Keep it</button>
-              <button autoFocus onClick={confirm.yes} className="rounded-full bg-red-700 px-6 py-2 text-white hover:bg-red-800">{confirm.label}</button>
+              <button autoFocus disabled={busy !== null} onClick={confirm.yes} className="rounded-full bg-red-700 px-6 py-2 text-white hover:bg-red-800">{confirm.label}</button>
             </div>
           </div>
         </div>

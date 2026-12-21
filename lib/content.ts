@@ -1,7 +1,7 @@
-// MOCK DATA for offers, blogs and patient stories.
-// Every getter is async on purpose: when the backend is ready, replace the body of each function with a fetch
-// (for example `return api<Blog[]>("/blogs")`) and nothing else in the site needs to change.
-// Images below reuse photos from /public. Replace them with real ones.
+import { BASE, listOf, MOCK_AUTH } from "./api";
+
+// Keep the sample articles and stories isolated to explicit preview mode.
+const preview = MOCK_AUTH || process.env.USE_MOCK_DATA === "true";
 
 export type Offer = { id: string; text: string; href?: string };
 
@@ -92,9 +92,71 @@ const STORIES: Story[] = [
 ];
 
 export async function getOffers(): Promise<Offer[]> { return OFFERS; }
-export async function getBlogs(): Promise<Blog[]> { return BLOGS; }
-export async function getBlog(slug: string): Promise<Blog | undefined> { return BLOGS.find(b => b.slug === slug); }
-export async function getStories(): Promise<Story[]> { return STORIES; }
+interface PublishedBlog {
+  slug: string; title: string; excerpt: string; category: string; imageUrl: string; author: string;
+  publishedAt: string; readMinutes?: number; body?: string; active: boolean;
+}
+interface PublishedStory {
+  id: number; patientName: string; treatment: string; departmentName?: string; quote: string;
+  posterUrl: string; videoUrl: string; durationSeconds?: number; active: boolean; consentGiven: boolean;
+}
+
+// Always use the public view. Staff credentials and draft records must stay in the dashboard.
+async function readPublic<T>(path: string): Promise<T | undefined> {
+  try {
+    const response = await fetch(BASE + path, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (response.ok) return await response.json();
+  } catch {
+    // An unavailable feed should not prevent the hospital homepage from loading.
+  }
+}
+
+async function published<T>(path: string): Promise<T[]> {
+  const rows: T[] = [];
+  let page = 0;
+  let pages = 1;
+  while (page < pages) {
+    const data = await readPublic<{ totalPages?: number; page?: { totalPages?: number } }>(
+      path + "?activeOnly=true&size=100&page=" + page
+    );
+    const items = listOf<T>(data);
+    if (!data || !items.length) break;
+    rows.push(...items);
+    pages = data.totalPages ?? data.page?.totalPages ?? 1;
+    page++;
+  }
+  return rows;
+}
+
+function article(b: PublishedBlog): Blog {
+  return {
+    slug: b.slug, title: b.title, excerpt: b.excerpt, category: b.category, image: b.imageUrl,
+    author: b.author, date: b.publishedAt, readMins: b.readMinutes ?? 1,
+    body: (b.body ?? "").split(/\r?\n\s*\r?\n/).filter(Boolean),
+  };
+}
+
+export async function getBlogs(): Promise<Blog[]> {
+  if (preview) return BLOGS;
+  return (await published<PublishedBlog>("/blogs")).filter(b => b.active && b.slug && b.imageUrl).map(article);
+}
+
+export async function getBlog(slug: string): Promise<Blog | undefined> {
+  if (preview) return BLOGS.find(b => b.slug === slug);
+  const blog = await readPublic<PublishedBlog>("/blogs/" + encodeURIComponent(slug));
+  return blog?.active && blog.imageUrl ? article(blog) : undefined;
+}
+
+export async function getStories(): Promise<Story[]> {
+  if (preview) return STORIES;
+  return (await published<PublishedStory>("/patient-stories"))
+    .filter(s => s.active && s.consentGiven && s.posterUrl && s.videoUrl)
+    .map(s => ({
+      id: String(s.id), name: s.patientName, treatment: s.treatment, department: (s.departmentName || "").replace(/_/g, " "),
+      quote: s.quote, poster: s.posterUrl, videoUrl: s.videoUrl,
+      duration: s.durationSeconds ? Math.floor(s.durationSeconds / 60) + ":" + String(s.durationSeconds % 60).padStart(2, "0") : "",
+    }));
+}
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });

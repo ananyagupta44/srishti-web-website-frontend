@@ -6,13 +6,6 @@ export interface Option { value: string | number; label: string }
 export const pretty = (s?: string | null) =>
   !s ? "" : s.replace(/_/g, " ").toLowerCase().split(" ").map((w, i) => (i > 0 && ["and", "of", "the"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 
-// The 12 department names the backend accepts (DepartmentType.java)
-export const DEPARTMENT_ENUMS = [
-  "OBSTETRICS_AND_GYNAECOLOGY", "FETAL_MEDICINE", "PAEDIATRICS", "DERMATOLOGY_AND_COSMETOLOGY", "ORTHOPAEDICS", "UROLOGY", "PLASTIC_SURGERY",
-  "RESPIRATORY_DISEASES_AND_PULMONOLOGY", "GENERAL_MEDICINE_AND_GENERAL_PHYSICIAN_SERVICES", "GASTROENTEROLOGY",
-  "LAPAROSCOPIC_AND_MINIMAL_ACCESS_SURGERY", "EMERGENCY_AND_TRAUMA_CARE",
-];
-
 export const inr = (n?: number | null) => (n == null ? "—" : `₹${Number(n).toLocaleString("en-IN")}`);
 
 export const stamp = (iso?: string | null) => {

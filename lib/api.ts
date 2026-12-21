@@ -36,7 +36,7 @@ export async function api<T = unknown>(path: string, opts: RequestInit = {}): Pr
   const isPublicOtpRequest = path.startsWith("/auth/otp/");
   const token = isPublicOtpRequest ? null : tokenStore.get();
   const headers = new Headers(opts.headers);
-  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (!(opts.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   if (isPublicOtpRequest) headers.delete("Authorization");
   const res = await fetch(`${BASE}${path}`, {

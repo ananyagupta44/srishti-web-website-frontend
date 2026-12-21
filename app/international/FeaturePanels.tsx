@@ -1,4 +1,5 @@
 "use client";
+import { useCare } from "./language";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import LogoImage from "./LogoImage";
@@ -23,6 +24,7 @@ const CSS = `
 
 // Expanding panels: hover, tap, or use the keyboard to open one. They also open one by one on their own until you interact.
 export default function FeaturePanels({ features }: { features: Feature[] }) {
+  const { tr } = useCare();
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
 
@@ -58,17 +60,17 @@ export default function FeaturePanels({ features }: { features: Feature[] }) {
 
               {/* collapsed label */}
               <span className={`absolute bottom-5 left-5 right-5 font-display text-xl font-bold leading-tight transition-opacity duration-300 lg:right-auto lg:[writing-mode:vertical-rl] lg:rotate-180 lg:text-2xl ${on ? "opacity-0" : "opacity-100 delay-200"}`}>
-                {f.short}
+                {tr(f.short)}
               </span>
 
               {/* open content */}
               <span className={`absolute inset-x-0 bottom-0 block p-6 transition-all duration-500 md:p-8 ${on ? "translate-y-0 opacity-100 delay-150" : "pointer-events-none translate-y-4 opacity-0"}`}>
                 <span className="flex items-baseline gap-3">
-                  <span className="font-display text-6xl font-bold leading-none text-lilac-500 md:text-7xl">{f.stat}</span>
-                  <span className="text-sm font-semibold uppercase tracking-wider text-white/80">{f.statLabel}</span>
+                  <span className="font-display text-6xl font-bold leading-none text-lilac-500 md:text-7xl">{tr(f.stat)}</span>
+                  <span className="text-sm font-semibold uppercase tracking-wider text-white/80">{tr(f.statLabel)}</span>
                 </span>
-                <span className="mt-4 block max-w-md font-display text-2xl font-bold leading-tight md:text-3xl">{f.title}</span>
-                <span className="mt-2 block max-w-md text-white/85">{f.text}</span>
+                <span className="mt-4 block max-w-md font-display text-2xl font-bold leading-tight md:text-3xl">{tr(f.title)}</span>
+                <span className="mt-2 block max-w-md text-white/85">{tr(f.text)}</span>
               </span>
 
               {on && auto && (

@@ -1,0 +1,100 @@
+.care-hero {
+  background: radial-gradient(ellipse at 78% 40%, #175484 0%, transparent 46%),
+    radial-gradient(ellipse at 14% 110%, #463777 0%, transparent 48%), #071d3b;
+}
+.care-map { container-type: inline-size; }
+.care-map svg { mask-image: radial-gradient(ellipse, #000 53%, transparent 78%); }
+.care-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border: 1px solid #a4e4ff75;
+  border-radius: 999px;
+  padding: .42em .86em;
+  background: #0a2548f2;
+  color: white;
+  font-size: clamp(11px, 2.35cqw, 16px);
+  font-weight: 600;
+  line-height: 1.45;
+  box-shadow: 0 6px 18px #01132c55;
+  transition: color .2s, background .2s, box-shadow .2s;
+}
+.care-pin::before { content: ""; position: absolute; inset: -5px -3px; }
+.international-care:lang(si) :is(h1, h2, h3, button) { line-height: 1.45; }
+.international-care[dir=rtl] :is(input[type=tel], input[type=email], input[type=date]) { direction: ltr; }
+.international-care[dir=rtl] :is(h1, h2, h3) { line-height: 1.35; }
+.care-pin:hover, .care-pin:focus-visible, .care-pin[aria-pressed=true] {
+  background: #bcf6ff;
+  color: #092044;
+  box-shadow: 0 0 24px #67e3ff66;
+}
+.care-hit { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.care-arrow, .care-beacon { display: none; }
+
+@container (max-width: 480px) {
+  .care-land { stroke-width: 1; }
+  .care-route { stroke-width: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .care-map {
+    --play: paused;
+    --travel-time: 1.45s;
+    --travel-easing: cubic-bezier(.35, 0, .25, 1);
+  }
+  .care-map[data-visible] { --play: running; }
+  body:has([data-site-intro]) .care-map { --play: paused; }
+
+  .care-land, .care-grid {
+    transform-origin: center;
+    animation: care-map-in .85s ease-out both var(--play);
+  }
+  .care-origin, .care-pin, .care-destination {
+    animation: care-appear .35s ease-out .55s backwards var(--play);
+  }
+  .care-pin:focus-visible { animation: none; }
+
+  /* Match the arrow's distance and the revealed length of its route. */
+  .care-route {
+    stroke-dasharray: 1;
+    animation: care-draw var(--travel-time) var(--travel-easing) var(--departure) both var(--play);
+  }
+  @supports (offset-path: path("M0 0 L1 1")) {
+    .care-arrow {
+      display: block;
+      fill: #fff4cb;
+      filter: drop-shadow(0 0 1.6px #6feaff);
+      offset-path: var(--route);
+      offset-rotate: auto;
+      offset-anchor: center;
+      transform-box: fill-box;
+      animation: care-fly var(--travel-time) var(--travel-easing) var(--departure) both var(--play);
+    }
+  }
+  .care-beacon {
+    display: block;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: care-pulse 2.8s ease-out 2.35s infinite backwards var(--play);
+  }
+}
+@keyframes care-map-in {
+  from { opacity: 0; transform: scale(.97); }
+  to { transform: scale(1); }
+}
+@keyframes care-appear { from { opacity: 0; } }
+@keyframes care-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  5% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes care-fly {
+  from { offset-distance: 0%; opacity: 0; }
+  12%, 78% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
+@keyframes care-pulse {
+  from { opacity: 0; }
+  10% { opacity: .95; }
+  to { transform: scale(3); opacity: 0; }
+}

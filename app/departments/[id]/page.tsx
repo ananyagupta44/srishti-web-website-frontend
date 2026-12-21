@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -214,8 +215,8 @@ export default async function DepartmentPage({ params }: Props) {
             </p>
             <p className="mt-1 text-sm text-ink/80">
               Need urgent medical care? Call{" "}
-              <a href="tel:+910000000000" className="font-bold text-red-700 underline">
-                +91 00000 00000
+              <a href={"tel:" + SITE.emergencyTel} className="font-bold text-red-700 underline">
+                +91 93762 66605
               </a>
             </p>
           </div>
