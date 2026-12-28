@@ -8,9 +8,9 @@ import { useAuth } from "@/lib/auth";
 const CARDS = [
   { label: "Pending appointments", path: "/appointments?status=PENDING", href: "/admin/appointments?status=PENDING" },
   { label: "Confirmed appointments", path: "/appointments?status=CONFIRMED", href: "/admin/appointments?status=CONFIRMED" },
-  { label: "Package enquiries waiting", path: "/package-enquiries?status=PENDING", href: "/admin/enquiries" },
-  { label: "New general enquiries", path: "/enquiries?status=NEW&size=1", href: "/admin/enquiries?general=1" },
-  { label: "Pending home visits", path: "/home-nursing-requests?status=PENDING&size=1", href: "/admin/enquiries?nursing=1" },
+  { label: "Package enquiries waiting", path: "/package-enquiries?status=PENDING", href: "/admin/enquiries?view=packages&status=PENDING" },
+  { label: "New patient enquiries", path: "/enquiries?status=NEW&size=1", href: "/admin/enquiries?view=patients&status=NEW" },
+  { label: "Pending home visits", path: "/home-nursing-requests?status=PENDING&size=1", href: "/admin/enquiries?view=nursing&status=PENDING" },
   { label: "Unread notifications", path: "/notifications/unread-count", href: "/admin/notifications" },
   { label: "Doctors", path: "/doctors", href: "/admin/doctors" },
   { label: "Departments", path: "/departments?activeOnly=false", href: "/admin/departments" },

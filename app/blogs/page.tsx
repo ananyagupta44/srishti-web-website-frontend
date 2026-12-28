@@ -1,29 +1,34 @@
 import type { Metadata } from "next";
-import { getBlogs } from "@/lib/content";
-import BlogCard from "@/components/BlogCard";
+import Link from "next/link";
+import Image from "next/image";
+import { blogIndex } from "@/lib/content";
 import BlogExplorer from "./BlogExplorer";
 
 export const metadata: Metadata = { title: "Blog | Srishti Hospital", description: "Health advice and news from the Srishti Hospital team." };
 
 export default async function BlogsPage() {
-  const blogs = await getBlogs();
-  const [lead, ...rest] = blogs;
+  const { blogs, sample } = await blogIndex();
   return (
-    <>
-      <section className="relative overflow-hidden bg-navy-900 py-16 text-white md:py-20">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-lilac-500/25 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-4">
-          <h1 className="font-display text-5xl font-bold leading-none md:text-7xl">The Srishti blog</h1>
-          <p className="mt-4 max-w-md text-xl text-white/80">Health advice from our team.</p>
-        </div>
-      </section>
-      <section className="bg-lilac-50 py-16">
-        <div className="mx-auto max-w-7xl px-4">
-          {!lead && <p>No articles are available right now.</p>}
-          {lead && <BlogCard blog={lead} variant="feature" />}
-          <div className="mt-14"><BlogExplorer blogs={rest} /></div>
-        </div>
-      </section>
-    </>
+    <div className="bg-[#fffdf8] pb-20 text-navy-900">
+      <div className="mx-auto max-w-[1220px] px-5 sm:px-10">
+        <header className="flex flex-wrap items-end justify-between gap-5 border-b-2 border-navy-900 pt-10 pb-6">
+          <div>
+            {sample && <p className="mb-2 text-sm font-medium text-[#995223]">Preview · Sample articles</p>}
+            <h1 className="font-display text-5xl font-medium tracking-tight sm:text-7xl">The Srishti <em className="font-serif font-normal text-[#994727]">blog</em></h1>
+          </div>
+          <p className="max-w-xs text-lg leading-snug text-navy-900/80">Health guides, practical tips and news from our hospital team.</p>
+        </header>
+        {blogs.length ? <BlogExplorer blogs={blogs} /> : (
+          <section className="mt-10 grid items-center gap-8 sm:grid-cols-2">
+            <Image src="/about/reception.jpg" alt="Reception at Srishti Hospital" width={640} height={400} className="aspect-[16/10] w-full rounded-xl object-cover" />
+            <div>
+              <h2 className="font-display text-4xl">Our first articles are coming soon.</h2>
+              <p className="mt-4">Have a question about your visit?</p>
+              <Link href="/contact" className="mt-4 inline-block font-medium underline underline-offset-4">Contact our team</Link>
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }

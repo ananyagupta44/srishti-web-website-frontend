@@ -3,8 +3,12 @@ import FaqItem from "@/components/FaqItem";
 import Reveal from "@/components/Reveal";
 import type { Faq } from "@/lib/data";
 
+const isGynae = (faq: Faq) => /\bgyn(?:ae|e)(?:cology)?\b/i.test(faq.category);
+
 export default function FaqTeaser({ faqs }: { faqs: Faq[] }) {
-  const list = faqs.slice(0, 5);
+  const list = [...faqs]
+    .sort((a, b) => Number(isGynae(b)) - Number(isGynae(a)))
+    .slice(0, 5);
   if (!list.length) return null;
   return (
     <section className="bg-lilac-50 py-28">

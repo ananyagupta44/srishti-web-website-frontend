@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X, Send, ChevronDown, Sparkles } from "lucide-react";
+import { SITE } from "@/lib/site";
+import HospitalEmail from "./HospitalEmail";
 import {
   getDepartments,
   getDoctors,
@@ -29,7 +31,7 @@ const WELCOME_MESSAGE =
   "Hello! Welcome to Srishti Hospital, Jaipur. How can I assist you with our clinical departments, doctors, OPD timings, or contact details today?";
 
 const FALLBACK_MESSAGE =
-  "I'm sorry, I couldn't find specific details on that query.\n\nFor appointment bookings, doctor consultations, or emergency care, please contact Srishti Hospital directly:\n\n24/7 Helpline: 0141-4390000\nMobile / Appointments: +91-9376266610\nAddress: F1 & 10, Central Spine, Mahal Road, Jagatpura, Jaipur\nEmail: Info@srishtihospital.in";
+  `I'm sorry, I couldn't find specific details on that query.\n\nFor appointment bookings, doctor consultations, or emergency care, please contact Srishti Hospital directly:\n\n24/7 Helpline: 0141-4390000\nMobile / Appointments: +91-9376266610\nAddress: F1 & 10, Central Spine, Mahal Road, Jagatpura, Jaipur\nEmail: ${SITE.email}`;
 
 const SUGGESTIONS = [
   "Our departments",
@@ -122,7 +124,7 @@ const FAQ_ITEMS: FAQItem[] = [
       "mobile",
     ],
     answer:
-      "Contact Information\n\nMobile / Appointment Desk: +91-9376266610\n\nLandline / 24x7 Emergency: 0141-4390000\n\nOfficial Email: Info@srishtihospital.in\n\nAddress: F1 & 10, Central Spine, Mahal Road, Jagatpura, Jaipur (Rajasthan).",
+      `Contact Information\n\nMobile / Appointment Desk: +91-9376266610\n\nLandline / 24x7 Emergency: 0141-4390000\n\nOfficial Email: ${SITE.email}\n\nAddress: F1 & 10, Central Spine, Mahal Road, Jagatpura, Jaipur (Rajasthan).`,
   },
   {
     id: "gynecology",
@@ -938,7 +940,14 @@ export default function HospitalChatbot() {
                 )}
 
                 <div className="hospital-chat-bubble">
-                  {message.text}
+                  {message.sender === "bot" && message.text.includes(SITE.email)
+                    ? message.text.split(SITE.email).map((part, index) => (
+                        <span key={index}>
+                          {index > 0 && <HospitalEmail icon={false} className="underline" />}
+                          {part}
+                        </span>
+                      ))
+                    : message.text}
                 </div>
               </div>
             ))}

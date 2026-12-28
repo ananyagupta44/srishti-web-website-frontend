@@ -9,6 +9,9 @@ const CSS = `
 @keyframes dock-nudge{0%,80%,100%{transform:translateX(0)}88%{transform:translateX(-7px)}94%{transform:translateX(0)}97%{transform:translateX(-4px)}}
 @keyframes dock-glow{0%,100%{box-shadow:0 0 0 0 rgba(13,69,128,.5),0 10px 30px rgba(13,69,128,.45)}50%{box-shadow:0 0 0 10px rgba(13,69,128,0),0 10px 30px rgba(13,69,128,.45)}}
 @media (prefers-reduced-motion:reduce){.dock-tab{animation:none!important}}
+@media (max-width:1400px){
+  body:has([data-app-panel-visible]) .app-download-dock:not(:focus-within){display:none}
+}
 `;
 
 // A tab fixed to the right edge of every page. Hover, tap or focus it to open the store buttons.
@@ -26,8 +29,9 @@ export default function AppDownloadDock() {
 
   return (
     <aside ref={ref} aria-label="Download the Srishti Hospital app"
-      className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 items-stretch print:hidden"
-      onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      className={`app-download-dock fixed right-0 top-1/2 z-40 flex -translate-y-1/2 items-center print:hidden ${open ? "" : "pointer-events-none"}`}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }}
+      onPointerLeave={event => { if (event.pointerType === "mouse") setOpen(false); }}>
       <style>{CSS}</style>
 
       <div inert={!open}
@@ -55,7 +59,7 @@ export default function AppDownloadDock() {
 
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="Get the app"
         style={{ animation: "dock-nudge 6s ease-in-out infinite, dock-glow 2.8s ease-in-out infinite" }}
-        className="dock-tab flex flex-col items-center gap-2.5 rounded-l-2xl bg-gradient-to-b from-lilac-500 via-lilac-600 to-navy-700 px-2 py-3.5 text-white outline-none sm:px-3 sm:py-5 ring-1 ring-white/30 transition-[filter] hover:brightness-110 focus-visible:ring-4 focus-visible:ring-navy-900">
+        className="dock-tab pointer-events-auto flex flex-col items-center gap-2.5 rounded-l-2xl bg-gradient-to-b from-lilac-500 via-lilac-600 to-navy-700 px-2 py-3.5 text-white outline-none sm:px-3 sm:py-5 ring-1 ring-white/30 transition-[filter] hover:brightness-110 focus-visible:ring-4 focus-visible:ring-navy-900">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/40 sm:h-9 sm:w-9"><Smartphone size={20} aria-hidden="true" /></span>
         <span className="hidden text-base font-bold tracking-wide [writing-mode:vertical-rl] sm:block">Get the app</span>
       </button>

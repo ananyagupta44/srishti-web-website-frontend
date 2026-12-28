@@ -1,8 +1,6 @@
 "use client";
 import { useCare } from "./language";
-import Link from "next/link";
 import Reveal from "@/components/Reveal";
-import type { Dept } from "@/lib/data";
 import FeaturePanels, { type Feature } from "./FeaturePanels";
 
 // Built from the facts already on the old page. Swap images or add features as you like.
@@ -15,7 +13,7 @@ const FEATURES: Feature[] = [
   { short: "Infrastructure", stat: "Best", statLabel: "infrastructure", title: "Best infrastructure for your care", text: "A hospital building made for your comfort, safety and recovery.", image: "/about/building.jpg", alt: "The outside of Srishti Hospital" },
 ];
 
-export default function WhySrishti({ departments }: { departments: Dept[] }) {
+export default function WhySrishti() {
   const { tr } = useCare();
   return (
     <section id="why" className="scroll-mt-36 bg-white py-20">
@@ -25,17 +23,6 @@ export default function WhySrishti({ departments }: { departments: Dept[] }) {
         <Reveal>
           <div className="mt-10"><FeaturePanels features={FEATURES} /></div>
         </Reveal>
-
-        {departments.length > 0 && (
-          <div className="mt-16 border-t-2 border-navy-700 pt-8">
-            <h3 className="font-display text-3xl font-bold text-navy-700">{tr("What we treat")}</h3>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {departments.map(d => (
-                <li key={d.id}><Link href={`/departments/${d.id}`} className="block rounded-full bg-lilac-50 px-4 py-2 text-sm font-medium text-navy-700 transition-shadow hover:shadow-[0_8px_24px_rgba(13,69,128,0.25)]">{tr(d.name)}</Link></li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
     </section>
   );

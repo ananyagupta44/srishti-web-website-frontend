@@ -77,15 +77,14 @@ export default function NursingRequestForm({ services, minDate }: { services: Nu
         <h3 className="mt-4 font-display text-5xl font-bold text-navy-700">Request received</h3>
         {sent.id != null && <p className="mt-1 text-sm text-ink/60">Reference #{sent.id}</p>}
         <p className="mx-auto mt-3 max-w-sm text-ink/75">Thank you. Our team will review it. You can see its status below and in the Srishti app.</p>
-        <AppBanner variant="bookDone" className="mt-6 text-left" />
         <button onClick={() => { setSent(null); setF({ serviceId: "", address: "", date: "", slot: "" }); }} className="mt-6 rounded-full border-2 border-navy-700 px-7 py-2.5 font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">Send another request</button>
+        <AppBanner variant="bookDone" />
       </div>
     );
   }
 
   return (
     <div className="relative rounded-3xl bg-white p-7 shadow-xl ring-1 ring-navy-700/5 md:p-9">
-      <AppBanner variant="booking" className="mb-7" />
       <h3 className="font-display text-4xl font-bold text-navy-700">Request home nursing</h3>
 
       {loading ? (
@@ -130,6 +129,7 @@ export default function NursingRequestForm({ services, minDate }: { services: Nu
           <p className="mt-3 text-center text-xs text-ink/60">This sends a request only. It does not book a visit.</p>
         </form>
       )}
+      <AppBanner variant="booking" />
     </div>
   );
 }

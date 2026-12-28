@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Globe2, Languages, Phone } from "lucide-react";
+import { Globe2, Languages, Phone, Search } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { LAND_DOTS, DOT_STEP, MAP_BOX as box } from "./worldMapData";
-import { useCare, type Locale } from "./language";
+import { useCare, languages, type Locale } from "./language";
 import "./WorldMap.css";
 
 const places = [
@@ -16,7 +16,6 @@ const places = [
   { name: "Yemen", country: "Yemen", lang: "ar", lat: 15.5, lon: 48, label: [656, 227] },
   { name: "Sudan", country: "Sudan", lang: "ar", lat: 15.6, lon: 30.2, label: [515, 202] },
 ] as const;
-const languages: Record<Locale, string> = { en: "English", fr: "Français", si: "සිංහල", sw: "Kiswahili", ar: "العربية" };
 const project = (lon: number, lat: number) => [(180 + lon) * 1000 / 360, (90 - lat) * 500 / 180];
 const [jx, jy] = project(75.79, 26.91);
 const at = (x: number, y: number) => ({ left: (x - box.x) / box.w * 100 + "%", top: (y - box.y) / box.h * 100 + "%" });
@@ -32,8 +31,40 @@ const routes = places.map(p => {
 
 export default function WorldMap() {
   const { tr, locale, choose, country } = useCare();
-  const [focus, setFocus] = useState("");
+  const [active, setActive] = useState<{ name: string; touch?: boolean } | null>(null);
+  const focus = active?.name;
   const map = useRef<HTMLDivElement>(null);
+  const preview = routes.find(p => p.name === focus);
+
+  useEffect(() => {
+    if (!active?.touch) return;
+    const timer = window.setTimeout(() => setActive(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [active]);
+
+  function pinEvents(name: string) {
+    function hide() {
+      setActive(current => current?.name === name ? null : current);
+    }
+    return {
+      onPointerEnter(event: React.PointerEvent) {
+        if (event.pointerType !== "touch") setActive({ name });
+      },
+      onPointerLeave(event: React.PointerEvent) {
+        if (event.pointerType !== "touch") hide();
+      },
+      onPointerDown(event: React.PointerEvent) {
+        if (event.pointerType === "touch") setActive({ name, touch: true });
+      },
+      onFocus(event: React.FocusEvent) {
+        if (event.currentTarget.matches(":focus-visible")) setActive({ name });
+      },
+      onBlur: hide,
+      onKeyDown(event: React.KeyboardEvent) {
+        if (event.key === "Escape") hide();
+      },
+    };
+  }
 
   useEffect(() => {
     const element = map.current;
@@ -51,15 +82,21 @@ export default function WorldMap() {
     };
   }, []);
   return (
-    <section className="care-hero text-white" aria-labelledby="care-heading">
-      <div className="mx-auto grid max-w-[1480px] items-center gap-6 px-4 pt-6 pb-20 sm:px-8 lg:grid-cols-[.83fr_1.4fr] lg:gap-3 lg:pt-8 lg:pb-24">
+    <section id="overview" className="care-hero pt-24 text-white md:pt-[7.25rem]" aria-labelledby="care-heading">
+      <div className="mx-auto w-[93%] max-w-[1480px]">
+        <form action="/doctors" role="search" className="ms-auto flex max-w-md items-center overflow-hidden rounded-xl bg-white/90 text-navy-900 focus-within:ring-2 focus-within:ring-amber-300">
+          <input type="search" name="q" aria-label={tr("Search doctors")} placeholder={tr("Search doctors")} className="min-w-0 grow px-4 py-3 text-sm outline-none" />
+          <button type="submit" aria-label={tr("Find a doctor")} className="px-4 py-3 hover:bg-white"><Search size={19} /></button>
+        </form>
+      </div>
+      <div className="mx-auto grid max-w-[1480px] items-center gap-6 px-4 pt-6 pb-20 sm:px-8 lg:grid-cols-[.83fr_1.4fr] lg:gap-3 lg:pt-1 lg:pb-16">
         <div className="relative z-10 lg:ps-6">
           <p className="flex items-center gap-3 text-sm font-semibold text-cyan-200">
             <Globe2 size={19} /> {tr("International patient services")}
           </p>
           <h1 id="care-heading" className="mt-5 max-w-xl font-display text-4xl font-bold leading-[1.12] sm:text-5xl xl:text-6xl">{tr("Care in Jaipur, for patients worldwide.")}</h1>
           <p className="mt-5 max-w-md text-lg text-white/80">{tr("Select your country on the map to read this page in your language.")}</p>
-          <div className="mt-5 flex flex-wrap gap-2" aria-label={tr("Language")}>
+          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={tr("Language")}>
             {(Object.keys(languages) as Locale[]).map(lang => (
               <button key={lang} type="button" lang={lang} aria-pressed={lang === locale} onClick={() => choose(lang)}
                 className="rounded-full border border-white/30 px-3 py-2 text-sm transition hover:border-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-navy-900">
@@ -100,32 +137,42 @@ export default function WorldMap() {
                   <path className="care-arrow" d="M5 0 -4.5 -3.6 -2.4 0 -4.5 3.6Z" />
                 </g>;
               })}
-              {routes.map(({ name, x, y, label }) => {
+              {preview && <path d={"M" + preview.x + " " + preview.y + "L" + preview.label.join(" ")}
+                stroke="#cdf2ff" strokeOpacity=".3" strokeWidth=".45" />}
+              {routes.map(({ name, x, y }) => {
                 const lit = (focus || country) === name;
                 return <g key={name} className="care-origin">
-                  <path d={"M" + x + " " + y + "L" + label.join(" ")} stroke="#c4e4fa" strokeWidth=".6" />
                   <circle cx={x} cy={y} r="5" fill={lit ? "#ffe29a" : "#7de2ff"} fillOpacity=".3" />
                   <circle cx={x} cy={y} r="2.4" stroke="white" strokeWidth=".8" fill={lit ? "#ffbd54" : "#1bc7e8"} />
                 </g>;
               })}
-              <path className="care-destination" d={"M" + jx + " " + jy + "l12 -23"} stroke="#ffe2a4" strokeWidth=".6" />
+              {focus === "Jaipur" && <path d={"M" + jx + " " + jy + "l12 -23"} stroke="#ffe2a4" strokeOpacity=".3" strokeWidth=".45" />}
               <circle cx={jx} cy={jy} r="7" className="care-beacon" fill="none" stroke="#ffd27a" />
               <circle className="care-destination" cx={jx} cy={jy} r="5" fill="#ffcb71" stroke="#fff" strokeWidth="1.5" />
             </svg>
             {routes.map(p => (
-              <button key={p.name} type="button" style={at(p.label[0], p.label[1])}
-                className="care-pin" aria-pressed={country === p.name}
-                aria-label={tr(p.country) + " · " + languages[p.lang]} title={languages[p.lang]}
-                onMouseEnter={() => setFocus(p.name)} onMouseLeave={() => setFocus("")}
-                onFocus={() => setFocus(p.name)} onBlur={() => setFocus("")}
-                onClick={() => { choose(p.lang, p.name); window.dispatchEvent(new CustomEvent("enquiry:country", { detail: p.country })); }}>
-                <span dir="auto">{tr(p.name)}</span>
-                <span className="care-hit" style={{ left: "calc(50% + " + ((p.x - p.label[0]) / box.w * 100) + "cqw)", top: "calc(50% + " + ((p.y - p.label[1]) / box.w * 100) + "cqw)" }} />
-              </button>
+              <button key={p.name} type="button" style={at(p.x, p.y)} {...pinEvents(p.name)}
+                className="care-pin" data-country={p.name} aria-pressed={country === p.name}
+                aria-label={tr(p.country) + " · " + languages[p.lang]}
+                onClick={() => {
+                  choose(p.lang, p.name);
+                  window.dispatchEvent(new CustomEvent("enquiry:country", { detail: p.country }));
+                }} />
             ))}
-            <div style={at(jx + 12, jy - 23)} className="care-destination pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl bg-[#ffe2a4] px-3 py-1.5 text-center text-xs font-bold text-navy-900 shadow-lg sm:text-sm">
-              {tr("Jaipur")} · {tr("India")}
-            </div>
+            <button type="button" className="care-hub" style={at(jx, jy)} {...pinEvents("Jaipur")}
+              aria-label={tr("Jaipur") + " · " + tr("India")} aria-expanded={focus === "Jaipur"}
+              onClick={() => setActive(current => current ?? { name: "Jaipur" })} />
+            {preview && (
+              <div key={preview.name} aria-hidden="true" className="care-label" style={at(preview.label[0], preview.label[1])}>
+                <strong dir="auto">{tr(preview.name)}</strong>
+                <span dir="auto" lang={preview.lang}>{languages[preview.lang]}</span>
+              </div>
+            )}
+            {focus === "Jaipur" && (
+              <div aria-hidden="true" className="care-label care-jaipur" style={at(jx + 12, jy - 23)}>
+                {tr("Jaipur")} · {tr("India")}
+              </div>
+            )}
           </div>
           <p aria-live="polite" className="flex items-center justify-center gap-2 text-sm text-cyan-100">
             <Languages size={18} />{country ? tr(country) + " · " : ""}{languages[locale]}

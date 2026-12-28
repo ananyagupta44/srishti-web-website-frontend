@@ -1,4 +1,5 @@
 import { doctorPhotoUrl } from "./doctorPhotoUrl";
+import { publicDoctors } from "./staff";
 import { BASE, listOf, MOCK_AUTH } from "./api";
 import {  MOCK_DEPARTMENTS, MOCK_DOCTORS, MOCK_SERVICES, MOCK_FAQS} from "./mock";
 
@@ -125,7 +126,7 @@ export async function getService(id: string): Promise<ServiceItem | null> {
 export async function getDoctors(f: { q?: string; department?: string } = {}): Promise<Doctor[]> {
   const list = USE_MOCK ? MOCK_DOCS : listOf<any>(await fetchRaw("/doctors")).map(toDoctor);
   const term = (f.q ?? "").trim().toLowerCase();
-  return list.filter(d =>
+  return publicDoctors(list).filter(d =>
     (!f.department || String(d.departmentId) === f.department) &&
     (!term || [d.name, d.designation, d.departmentName, d.qualification].some(v => v?.toLowerCase().includes(term))),
   );

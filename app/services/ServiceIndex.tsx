@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { FlaskConical, HeartPulse, House, Search, X } from "lucide-react";
+import { FlaskConical, HeartPulse, Search, X } from "lucide-react";
+import HomeServices from "@/components/HomeServices";
 import PackageCard from "./PackageCard";
 import type { ServiceItem } from "@/lib/data";
 
@@ -22,7 +23,7 @@ export default function ServiceIndex({ services, initial }: {
   );
   const [home, setHome] = useState(initial.collection === "home");
   const [q, setQ] = useState(initial.q ?? "");
-  const [active, setActive] = useState("");
+  const [visibleLetter, setVisibleLetter] = useState("");
   const term = q.trim().toLowerCase();
 
   // Search covers names, descriptions and what a package includes (so "ECG" finds the packages with an ECG)
@@ -52,16 +53,16 @@ export default function ServiceIndex({ services, initial }: {
     return [...m.entries()].map(([letter, list]) => ({ letter, items: list.map(s => ({ s, n: ++n })) }));
   }, [items]);
   const present = useMemo(() => new Set(groups.map(g => g.letter)), [groups]);
+  const active = present.has(visibleLetter) ? visibleLetter : groups[0]?.letter;
 
   useEffect(() => {
     const els = groups.map(g => document.getElementById(`az-${g.letter}`)).filter((e): e is HTMLElement => !!e);
     if (!els.length) return;
     const io = new IntersectionObserver(entries => {
       const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (top) setActive(top.target.id.slice(3));
+      if (top) setVisibleLetter(top.target.id.slice(3));
     }, { rootMargin: "-140px 0px -60% 0px" });
     els.forEach(e => io.observe(e));
-    setActive(groups[0].letter);
     return () => io.disconnect();
   }, [groups]);
 
@@ -85,6 +86,7 @@ export default function ServiceIndex({ services, initial }: {
       </header>
 
       <div className="mx-auto max-w-7xl px-4 pb-24">
+        <HomeServices onCollection={options.includes("TEST") ? toggleHome : undefined} home={home} />
         {/* Controls */}
         <div className="flex flex-wrap items-center gap-5 py-8">
           {options.length > 2 && (
@@ -99,13 +101,6 @@ export default function ServiceIndex({ services, initial }: {
                 </button>
               ))}
             </div>
-          )}
-
-          {options.includes("TEST") && (
-            <button onClick={toggleHome} aria-pressed={home}
-              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2 text-sm font-semibold transition ${home ? "border-navy-700 bg-navy-700 text-white" : "border-navy-700/30 text-navy-700 hover:border-navy-700"}`}>
-              <House size={16} aria-hidden="true" /> Home collection
-            </button>
           )}
 
           <label className="relative block min-w-[240px] flex-1">

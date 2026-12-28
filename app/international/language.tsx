@@ -5,6 +5,7 @@ import { useSetSiteLanguage } from "@/components/SiteLanguage";
 import { messages } from "./messages";
 
 export type Locale = "en" | "ar" | "fr" | "sw" | "si";
+export const languages: Record<Locale, string> = { en: "English", fr: "Français", si: "සිංහල", sw: "Kiswahili", ar: "العربية" };
 interface Care {
   locale: Locale;
   country: string;
@@ -35,7 +36,7 @@ export function CareLanguage({ children }: { children: ReactNode }) {
   }
   return (
     <Context.Provider value={{ locale, country, tr, choose }}>
-      <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="international-care">
+      <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="international-care wrap-anywhere">
         {children}
       </div>
     </Context.Provider>

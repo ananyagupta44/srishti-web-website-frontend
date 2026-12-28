@@ -1,6 +1,7 @@
 // One place for hospital contact details. Update here and every page that imports it follows.
 export const SITE = {
   name: "Srishti Hospital",
+  email: "info@srishtihospital.in",
   contactNumber: "9376266610",
   contactTel: "+919376266610",
   address: "F1 & F10, Central Spine, Mahal Road, Jagatpura, Jaipur, Rajasthan",

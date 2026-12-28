@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/lib/auth";
 import { useEffect, useMemo, useState } from "react";
 import {
   Ban,
@@ -167,6 +168,7 @@ function Card({
           <h3 className="mt-2 font-display text-3xl font-bold leading-tight text-navy-700">
             {a.title}
           </h3>
+          {a.patientName && <p className="mt-1 font-medium text-navy-900">Patient · {a.patientName}</p>}
           <p className="mt-1 text-ink/80">{when}</p>
           <p className="mt-1 flex items-start gap-2 text-sm text-ink/70">
             {a.address ? (
@@ -241,6 +243,8 @@ function Card({
 }
 
 export default function AppointmentsView() {
+  const { user } = useAuth();
+  const [patientId, setPatientId] = useState("");
   const [items, setItems] = useState<Appointment[] | null>(null);
   const [enquiries, setEnquiries] = useState<PackageEnquiry[] | null>(null);
   const [nursing, setNursing] = useState<HomeNursingRequest[] | null>(null);
@@ -291,19 +295,28 @@ export default function AppointmentsView() {
     };
   }, [attempt]);
 
+  const patients = new Map<string, string>();
+  if (user) patients.set(String(user.id), "Myself · " + user.name);
+  for (const item of items ?? []) {
+    if (item.patientId != null && !patients.has(String(item.patientId))) {
+      patients.set(String(item.patientId), item.patientName || "Patient #" + item.patientId);
+    }
+  }
+
   const { upcoming, past } = useMemo(() => {
     if (!items) return { upcoming: [] as Appointment[], past: [] as Appointment[] };
     const now = Date.now();
     const up: Appointment[] = [],
       pa: Appointment[] = [];
     for (const a of items) {
+      if (patientId && String(a.patientId ?? user?.id) !== patientId) continue;
       const future = !a.start || new Date(a.start).getTime() >= now;
       (OPEN.includes(a.status) && future ? up : pa).push(a);
     }
     up.sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""));
     pa.sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""));
     return { upcoming: up, past: pa };
-  }, [items]);
+  }, [items, patientId, user?.id]);
 
   async function doCancel(a: Appointment) {
     const id = String(a.id);
@@ -413,6 +426,19 @@ export default function AppointmentsView() {
         )}
       </div>
 
+      {(tab === "upcoming" || tab === "past") && user?.role === "PATIENT" && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <label className="flex max-w-full items-center gap-3 text-sm text-navy-900">
+            Patient
+            <select value={patientId} className="min-w-0 rounded-xl border border-navy-700/20 bg-white px-4 py-2.5"
+              onChange={e => { setPatientId(e.target.value); setConfirming(null); setReason(""); }}>
+              <option value="">All patients</option>
+              {Array.from(patients, ([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <Link href="/dashboard/profile#family" className="font-medium text-navy-700 underline">Manage family members</Link>
+        </div>
+      )}
       <div role="tabpanel" className="mt-6 space-y-4">
         {error && tab !== "packages" && tab !== "nursing" ? (
           <div

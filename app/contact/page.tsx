@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Clock, Globe, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Clock, Globe, MapPin, Phone, Pill } from "lucide-react";
 import { SITE } from "@/lib/site";
+import HospitalEmail from "@/components/HospitalEmail";
 
 export const metadata: Metadata = { title: "Contact us | Srishti Hospital, Jaipur" };
 
@@ -15,10 +16,13 @@ export default function ContactPage() {
         <div className="mx-auto max-w-7xl px-5 pt-20 pb-32 md:pt-28 md:pb-40">
           <p className="flex items-center gap-2 text-sm font-semibold tracking-widest text-lilac-200 uppercase"><MapPin size={18} /> Jagatpura, Jaipur</p>
           <h1 className="mt-5 font-display text-6xl font-bold md:text-8xl">Contact us</h1>
-          <p className="mt-5 max-w-md text-lg text-white/90">Call Srishti Hospital for appointments, help finding a specialist or directions to the hospital.</p>
-          <a href={"tel:" + SITE.contactTel} className="mt-8 inline-flex items-center gap-4 rounded-full bg-white px-6 py-3 font-display text-3xl font-semibold text-navy-900 transition hover:bg-lilac-200">
-            <Phone size={24} /> {SITE.contactNumber}
-          </a>
+          <p className="mt-5 max-w-md text-lg text-white/90">Call or email us for appointments, help finding a specialist or directions to the hospital.</p>
+          <div className="mt-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+            <a href={"tel:" + SITE.contactTel} className="inline-flex items-center gap-4 rounded-full bg-white px-6 py-3 font-display text-3xl font-semibold text-navy-900 transition hover:bg-lilac-200">
+              <Phone size={24} /> {SITE.contactNumber}
+            </a>
+            <HospitalEmail className="text-lg font-medium text-white underline" />
+          </div>
         </div>
       </section>
       <div className="relative mx-auto -mt-14 grid max-w-7xl gap-5 px-5 md:grid-cols-3">
@@ -42,6 +46,16 @@ export default function ContactPage() {
             <Link className="hover:underline" href="/doctors">Find a doctor</Link>
             <Link className="inline-flex items-center gap-2 hover:underline" href="/international#enquiry"><Globe size={17} /> International enquiries</Link>
           </div>
+        </section>
+        <section id="pharmacy" className="flex scroll-mt-36 flex-wrap items-center gap-5 rounded-3xl bg-navy-900 p-7 text-white md:col-span-3">
+          <Pill size={32} className="text-lilac-200" />
+          <div className="grow">
+            <h2 className="font-display text-3xl">Pharmacy on door</h2>
+            <p className="mt-1 text-white/85">Call our team to check pharmacy delivery availability for your address.</p>
+          </div>
+          <a href={"tel:" + SITE.contactTel} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 font-medium text-navy-900 hover:bg-lilac-100">
+            <Phone size={18} /> {SITE.contactNumber}
+          </a>
         </section>
       </div>
     </div>

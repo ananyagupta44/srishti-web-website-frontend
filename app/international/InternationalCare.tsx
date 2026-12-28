@@ -3,7 +3,12 @@
 import { Building2, MapPin, Phone } from "@/components/icons";
 import type { Dept } from "@/lib/data";
 import { SITE } from "@/lib/site";
+import HospitalEmail from "@/components/HospitalEmail";
 import { useCare } from "./language";
+import type { Story } from "@/lib/content";
+import CareNav from "./CareNav";
+import FeaturedDepartments from "./FeaturedDepartments";
+import PatientStories from "./PatientStories";
 import WorldMap from "./WorldMap";
 import Highlights from "./Highlights";
 import WhySrishti from "./WhySrishti";
@@ -12,25 +17,22 @@ import JaipurTravel from "./JaipurTravel";
 import Journey from "./Journey";
 import EnquiryForm from "./EnquiryForm";
 
-export default function InternationalCare({ departments, minDate }: { departments: Dept[]; minDate: string }) {
+export default function InternationalCare({ departments, minDate, stories, sample }: {
+  departments: Dept[]; minDate: string; stories: Story[]; sample: boolean;
+}) {
   const { tr } = useCare();
   return (
     <>
+      <CareNav />
       <WorldMap />
-      {/* Headline facts, overlapping the bottom of the hero */}
       <Highlights />
-
-      {/* 2. Why choose Srishti */}
-      <WhySrishti departments={departments} />
-
-      {/* 3. Services, each tile jumps to the form below */}
+      <WhySrishti />
+      <FeaturedDepartments departments={departments} />
       <Services />
-
-      {/* 4. Treatment journey */}
       <Journey />
+      <PatientStories stories={stories} sample={sample} />
       <JaipurTravel />
 
-      {/* 5. Enquiry form */}
       <section id="enquiry" className="scroll-mt-36 bg-lilac-50 py-20">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
           <div id="help" className="scroll-mt-36">
@@ -42,6 +44,7 @@ export default function InternationalCare({ departments, minDate }: { department
                 <a href={`tel:${SITE.helplineTel}`} className="inline-flex items-center gap-2 underline"><Phone size={16} aria-hidden="true" /> {tr("Patient helpline")} <bdi>{SITE.helplineDisplay}</bdi></a>
                 <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="underline">{tr("Get directions")}</a>
               </p>
+              <HospitalEmail className="mt-3 font-medium text-navy-700 underline" />
               <p className="mt-3 flex items-center gap-2 text-sm text-ink/70"><Building2 size={16} aria-hidden="true" /> {tr("Emergency care is open 24×7.")}</p>
             </div>
           </div>

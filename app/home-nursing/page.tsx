@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { connection } from "next/server";
 import {
   ClipboardCheck,
@@ -20,7 +21,7 @@ import HeroCarousel from "./HeroCaraouselHomeNursing";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Home Nursing Care | Srishti Hospital",
+  title: "Nursing at home | Srishti Hospital",
   description:
     "Hospital-grade nursing care in the comfort of your home. Schedule certified nurses for post-op care, injections, wound dressing, and elder care.",
 };
@@ -155,7 +156,9 @@ export default async function HomeNursingPage() {
                   >
                     {/* Responsive Card Image Header */}
                     <div className="relative h-40 w-full overflow-hidden bg-lilac-100 sm:h-48">
-                      <img
+                      <Image
+                        fill
+                        unoptimized
                         src={s.image}
                         alt={s.title}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
@@ -210,7 +213,7 @@ export default async function HomeNursingPage() {
               Simple 3-Step Process
             </span>
             <h2 className="mt-1 font-display text-3xl font-bold leading-tight text-navy-700 sm:text-5xl lg:text-6xl">
-              How home nursing works
+              How nursing at home works
             </h2>
           </div>
 

@@ -124,15 +124,14 @@ export default function EnquiryForm({ departments, minDate }: { departments: Dep
         <h3 className="mt-4 font-display text-5xl font-bold text-navy-700">{tr("Enquiry received")}</h3>
         {sent.id != null && <p className="mt-1 text-sm text-ink/60">{tr("Reference")} #{sent.id}</p>}
         <p className="mx-auto mt-3 max-w-sm text-ink/75">{tr("Thank you. Our team will reply to")} <bdi>{f.email.trim()}</bdi>.</p>
-        <AppBanner variant="done" className="mt-6 text-left" />
         <button onClick={() => { setSent(null); setF(p => ({ ...p, message: "", interest: "", date: "", diagnosis: "" })); }} className="mt-6 rounded-full border-2 border-navy-700 px-7 py-2.5 font-semibold text-navy-700 hover:bg-navy-700 hover:text-white">{tr("Send another enquiry")}</button>
+        <AppBanner variant="done" />
       </div>
     );
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="rounded-3xl bg-white p-7 shadow-xl ring-1 ring-navy-700/5 md:p-9">
-      <AppBanner className="mb-7" />
       <h3 className="font-display text-4xl font-bold text-navy-700">{tr("Send an enquiry")}</h3>
       <p className="mb-6 mt-1 text-ink/70">{tr("It takes about two minutes. You do not need an account.")}</p>
 
@@ -186,6 +185,7 @@ export default function EnquiryForm({ departments, minDate }: { departments: Dep
         {busy ? tr("Sending…") : <>{tr(isEstimate ? "Get my estimate" : "Send enquiry")} <Send size={18} aria-hidden="true" /></>}
       </button>
       <p className="mt-3 text-center text-xs text-ink/60">{tr("We use your details only to reply to this enquiry.")}</p>
+      <AppBanner />
     </form>
   );
 }

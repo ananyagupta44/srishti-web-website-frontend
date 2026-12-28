@@ -1,0 +1,92 @@
+.admin-enquiry-inbox {
+  container-type: inline-size;
+}
+.admin-enquiry-inbox h1 {
+  font-size: clamp(1.75rem, 4cqw, 2.25rem);
+}
+.admin-enquiry-inbox table {
+  table-layout: fixed;
+  min-width: 0;
+}
+.admin-enquiry-inbox th {
+  background: #edf3fa;
+  color: var(--color-navy-700);
+  font-weight: 500;
+  letter-spacing: .06em;
+}
+.admin-enquiry-inbox :is(th, td) {
+  padding: .9rem .75rem;
+  overflow-wrap: anywhere;
+}
+.admin-enquiry-inbox td:last-child > div {
+  gap: .3rem .75rem;
+}
+.admin-enquiry-inbox :is(th, td):last-child {
+  width: 7.25rem;
+}
+.admin-enquiry-inbox :is(th, td):nth-last-child(2) {
+  width: 7rem;
+}
+.admin-enquiry-inbox td:nth-last-child(2) span {
+  padding-inline: .55rem;
+}
+
+/* Keep the actions and their record together on narrow screens. */
+@container (max-width: 760px) {
+  .admin-enquiry-inbox div:has(> table) {
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .admin-enquiry-inbox thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .admin-enquiry-inbox table, .admin-enquiry-inbox tbody {
+    display: block;
+  }
+  .admin-enquiry-inbox tbody tr {
+    display: grid;
+    gap: .75rem;
+    padding: 1rem;
+    background: white;
+    border-radius: 1rem;
+    border: 1px solid #0d45801c;
+    margin-bottom: .75rem;
+  }
+  .admin-enquiry-inbox tbody tr td[data-label], .admin-enquiry-inbox tbody tr td:last-child {
+    display: block;
+    width: auto;
+    padding: 0;
+    padding-inline-start: 6.5rem;
+    position: relative;
+  }
+  .admin-enquiry-inbox td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    inset-inline-start: 0;
+    width: 6rem;
+    color: #47617e;
+    font-size: .8rem;
+  }
+  .admin-enquiry-inbox tbody tr td:last-child {
+    padding: .25rem 0 0;
+    border-top: 1px solid #0d45801c;
+  }
+  .admin-enquiry-inbox td:last-child > div {
+    justify-content: space-between;
+  }
+  .admin-enquiry-inbox td button {
+    min-height: 2.5rem;
+  }
+}
+
+/* Keep the public app promotion clear of staff controls at narrow widths. */
+@media (max-width: 1400px) {
+  body:has(.admin-enquiry-inbox) aside:has(> .dock-tab) {
+    display: none;
+  }
+}

@@ -3,13 +3,14 @@ import { useSiteLanguage } from "./SiteLanguage";
 import Link from "next/link";
 import ScrollTop from "./ScrollTop";
 import StoreButtons from "./StoreButtons";
+import HospitalEmail from "./HospitalEmail";
 import { SITE } from "@/lib/site";
 import type { Dept } from "@/lib/data";
 
 const PATIENTS = [
   ["Find a doctor", "/doctors"], ["Book an appointment", "/appointments/new"], ["Tests & treatments", "/services"],
   ["24×7 emergency", "/about#emergency"], ["My reports", "/dashboard/documents"],
-  ["Patient stories", "/patient-stories"], ["Home nursing", "/home-nursing"], ["Insurance", "/insurance"],
+  ["Patient stories", "/patient-stories"], ["Nursing at home", "/home-nursing"], ["Insurance", "/insurance"],
 ];
 
 const ABOUT = [
@@ -47,6 +48,7 @@ export default function Footer({ departments }: { departments: Dept[] }) {
             <address className="mt-3 text-[15px] not-italic leading-relaxed text-ink/80">
               Srishti Hospital<br />Jaipur, Rajasthan<br />
               <a href={"tel:" + SITE.contactTel} className="hover:text-lilac-600">{SITE.contactNumber}</a><br />
+              <HospitalEmail icon={false} className="text-sm text-navy-700" /><br />
               <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-lilac-600">{tr("Get directions")}</a>
             </address>
             <p className="mt-4 text-sm font-semibold text-navy-700">{tr("OPD hours")}</p>

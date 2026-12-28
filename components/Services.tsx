@@ -1,4 +1,5 @@
 "use client";
+import HomeServices from "./HomeServices";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -113,6 +114,7 @@ export default function Services() {
           <p className="mt-2 max-w-xl text-ink/70">From booking a visit to downloading your reports, manage your care without queues or phone calls.</p>
         </div>
 
+        <HomeServices />
         <ol className="mt-16 space-y-24">
           {SERVICES.map((s, i) => <Row key={s.title} s={s} flip={i % 2 === 1} />)}
         </ol>

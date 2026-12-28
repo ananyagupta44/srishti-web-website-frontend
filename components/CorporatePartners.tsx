@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, HeartHandshake, Phone } from "@/components/icons";
 import { SITE } from "@/lib/site";
+import HospitalEmail from "./HospitalEmail";
 
 // The first three partners also appear on the homepage.
 const partners = [
@@ -50,9 +51,12 @@ export default function CorporatePartners({ preview = false }: { preview?: boole
           <p className="mt-5 max-w-xl lg:max-w-[48%] text-lg text-white/90">
             We&rsquo;re here to care for your employees&rsquo; health. Talk to our team about health checkups, specialist consultations and treatment at Srishti Hospital.
           </p>
-          <a href={`tel:${SITE.helplineTel}`} className="mt-7 inline-flex flex-wrap items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-navy-900 transition-colors hover:bg-lilac-200">
-            <Phone size={18} aria-hidden="true" /> Call us at {SITE.helplineDisplay}
-          </a>
+          <div className="mt-7 flex flex-wrap items-center gap-5">
+            <a href={`tel:${SITE.helplineTel}`} className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-navy-900 transition-colors hover:bg-lilac-200">
+              <Phone size={18} aria-hidden="true" /> Call us at {SITE.helplineDisplay}
+            </a>
+            <HospitalEmail className="font-medium text-white" />
+          </div>
         </div>
       </div>
 

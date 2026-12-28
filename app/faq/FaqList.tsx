@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Phone, Search, X } from "lucide-react";
 import FaqItem from "@/components/FaqItem";
 import { SITE } from "@/lib/site";
+import HospitalEmail from "@/components/HospitalEmail";
 import type { Faq } from "@/lib/data";
 
 export default function FaqList({ faqs }: { faqs: Faq[] }) {
@@ -47,6 +48,7 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <a href={`tel:${SITE.helplineTel}`} className="inline-flex items-center gap-2 rounded-full bg-lilac-500 px-6 py-2.5 font-semibold text-navy-900 hover:bg-lilac-200"><Phone size={16} aria-hidden="true" /> {SITE.helplineDisplay}</a>
             <Link href="/international#enquiry" className="rounded-full border border-white/50 px-6 py-2.5 font-semibold hover:bg-white/10">Send an enquiry</Link>
+            <HospitalEmail className="px-2 py-2.5 font-medium" />
           </div>
         </div>
       </div>

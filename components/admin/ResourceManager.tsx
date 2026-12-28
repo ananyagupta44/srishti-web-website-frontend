@@ -14,6 +14,7 @@ export interface RowAction<T> { label: string; run: (row: T) => Promise<unknown>
 
 export interface Config<T> {
   title: string; subtitle?: string; noun: string; empty?: string; toolbar?: ReactNode;
+  pageFilterHint?: string;
   listPath: string; idOf: (row: T) => string | number; normalise?: (raw: any) => T;
   sort?: (a: T, b: T) => number; searchText?: (row: T) => string;
   columns: Column<T>[];
@@ -204,6 +205,8 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
         </label>
       </div>
 
+      {pages > 1 && cfg.pageFilterHint && <p className="mt-2 text-sm text-ink/70">{cfg.pageFilterHint}</p>}
+
       {notice && (
         <p role={notice.ok ? "status" : "alert"} className={`mt-5 flex items-center justify-between gap-4 rounded-xl px-5 py-3 text-sm ${notice.ok ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-800"}`}>
           {notice.text}<button onClick={() => setNotice(null)} className="underline">Dismiss</button>
@@ -237,7 +240,7 @@ export default function ResourceManager<T>({ cfg }: { cfg: Config<T> }) {
                   const working = busy === id;
                   return (
                     <tr key={id} className="border-b border-navy-700/10 last:border-0 hover:bg-lilac-50/60">
-                      {cfg.columns.map(c => <td key={c.label} className={`px-5 py-4 align-top ${c.className ?? ""}`}>{c.cell(r)}</td>)}
+                      {cfg.columns.map(c => <td key={c.label} data-label={c.label} className={`px-5 py-4 align-top ${c.className ?? ""}`}>{c.cell(r)}</td>)}
                       {cfg.isActive && <td className="px-5 py-4 align-top"><Chip tone={active ? "good" : "muted"}>{active ? "Active" : "Inactive"}</Chip></td>}
                       <td className="px-5 py-4 align-top">
                         <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">

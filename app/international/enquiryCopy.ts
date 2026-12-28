@@ -1,4 +1,22 @@
 export const enquiryCopy = {
+  "Get the Srishti app": {
+    ar: "حمّل تطبيق Srishti",
+    fr: "Téléchargez l’appli Srishti",
+    sw: "Pakua programu ya Srishti",
+    si: "Srishti යෙදුම බාගන්න"
+  },
+  "Fill in your details faster.": {
+    ar: "أدخل بياناتك بسرعة أكبر.",
+    fr: "Saisissez vos informations plus rapidement.",
+    sw: "Jaza taarifa zako kwa haraka zaidi.",
+    si: "ඔබේ විස්තර ඉක්මනින් පුරවන්න."
+  },
+  "Track your enquiry and view your reports.": {
+    ar: "تابع استفسارك واطّلع على تقاريرك.",
+    fr: "Suivez votre demande et consultez vos rapports.",
+    sw: "Fuatilia ombi lako na uangalie ripoti zako.",
+    si: "ඔබේ විමසීමේ තත්ත්වය සහ වාර්තා බලන්න."
+  },
   "Treatment enquiry": {
     "ar": "استفسار عن العلاج",
     "fr": "Demande de soins",

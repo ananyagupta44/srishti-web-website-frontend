@@ -7,6 +7,7 @@ export type Role = "ADMIN" | "DOCTOR" | "RECEPTION" | "PATIENT";
 export interface User {
   id: number | string; name: string; email: string; phone?: string; role: Role;
   departmentId?: number | null; departmentName?: string | null;
+  dateOfBirth?: string | null; gender?: string | null;
   profileCompleted?: boolean; active?: boolean; createdAt?: string;
 }
 
@@ -31,9 +32,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!tokenStore.get()) { setLoading(false); return; }
-    if (MOCK_AUTH) { setUser(readMockUser()); setLoading(false); return; }
-    api<User>("/users/me").then(u => setUser(normalize(u))).catch(() => tokenStore.clear()).finally(() => setLoading(false));
+    let active = true;
+    async function currentUser() {
+      if (!tokenStore.get()) return null;
+      return MOCK_AUTH ? readMockUser() : normalize(await api<User>("/users/me"));
+    }
+    currentUser()
+      .then(me => { if (active) setUser(me); })
+      .catch(() => { if (active) tokenStore.clear(); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   // The token lasts one hour. When the API rejects it, api() clears it and fires this event.

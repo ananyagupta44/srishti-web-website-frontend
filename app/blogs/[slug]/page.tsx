@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Clock } from "@/components/icons";
 import BlogCard from "@/components/BlogCard";
-import { formatDate, getBlog, getBlogs } from "@/lib/content";
+import { formatDate, getBlog, blogIndex } from "@/lib/content";
 
 // Slugs are created by staff at runtime.
 export const instant = false;
@@ -20,16 +20,18 @@ export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
   const blog = await getBlog(slug);
   if (!blog) notFound();
-  const related = (await getBlogs()).filter(b => b.slug !== blog.slug).slice(0, 3);
+  const { blogs, sample } = await blogIndex();
+  const related = blogs.filter(b => b.slug !== blog.slug).slice(0, 3);
 
   return (
     <>
       <article>
         <header className="relative isolate overflow-hidden bg-navy-900 text-white">
-          <Image unoptimized={blog.image.startsWith("https://")} src={blog.image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-40" />
+          <Image unoptimized={blog.image.startsWith("https://")} src={blog.image} alt="" fill loading="eager" sizes="100vw" className="-z-10 object-cover opacity-40" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-900 via-navy-900/70 to-navy-900/40" />
           <div className="mx-auto max-w-3xl px-4 pb-14 pt-24 md:pt-32">
             <Link href="/blogs" className="text-sm font-semibold text-lilac-200 underline-offset-4 hover:underline">&larr; All articles</Link>
+            {sample && <p className="mt-4 text-amber-100">Preview · Sample article</p>}
             <p className="mt-6"><span className="rounded-full bg-lilac-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-navy-900">{blog.category}</span></p>
             <h1 className="mt-4 font-display text-4xl font-bold leading-tight md:text-6xl">{blog.title}</h1>
             <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/75">

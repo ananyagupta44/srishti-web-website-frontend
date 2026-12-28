@@ -65,8 +65,8 @@ export default function FeaturePanels({ features }: { features: Feature[] }) {
 
               {/* open content */}
               <span className={`absolute inset-x-0 bottom-0 block p-6 transition-all duration-500 md:p-8 ${on ? "translate-y-0 opacity-100 delay-150" : "pointer-events-none translate-y-4 opacity-0"}`}>
-                <span className="flex items-baseline gap-3">
-                  <span className="font-display text-6xl font-bold leading-none text-lilac-500 md:text-7xl">{tr(f.stat)}</span>
+                <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-display text-4xl font-bold leading-none text-lilac-500 sm:text-6xl md:text-7xl">{tr(f.stat)}</span>
                   <span className="text-sm font-semibold uppercase tracking-wider text-white/80">{tr(f.statLabel)}</span>
                 </span>
                 <span className="mt-4 block max-w-md font-display text-2xl font-bold leading-tight md:text-3xl">{tr(f.title)}</span>

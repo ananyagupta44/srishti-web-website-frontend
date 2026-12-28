@@ -29,13 +29,13 @@ export const navigationCopy = {
     "sw": "Huduma zote",
     "si": "සියලු සේවා"
   },
-  "Home sample collection": {
+  "Sample collection at home": {
     "ar": "جمع العينات في المنزل",
     "fr": "Prélèvements à domicile",
     "sw": "Sampuli nyumbani",
     "si": "නිවසේ සාම්පල එකතු කිරීම"
   },
-  "Home nursing": {
+  "Nursing at home": {
     "ar": "تمريض منزلي",
     "fr": "Soins à domicile",
     "sw": "Uuguzi nyumbani",

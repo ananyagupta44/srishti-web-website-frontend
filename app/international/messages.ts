@@ -8,6 +8,126 @@ export const messages: Record<string, Record<"ar" | "fr" | "sw" | "si", string>>
   ...navigationCopy,
   ...travelCopy,
   ...enquiryCopy,
+  "Featured departments": {
+    "ar": "أقسام مختارة",
+    "fr": "Départements à la une",
+    "sw": "Idara teule",
+    "si": "විශේෂිත අංශ"
+  },
+  "View details": {
+    "ar": "عرض التفاصيل",
+    "fr": "Voir les détails",
+    "sw": "Angalia maelezo",
+    "si": "විස්තර බලන්න"
+  },
+  "Preparing for discharge": {
+    "ar": "الاستعداد لمغادرة المستشفى",
+    "fr": "Préparer votre sortie",
+    "sw": "Kujiandaa kuondoka hospitalini",
+    "si": "රෝහලෙන් පිටවීමට සූදානම් වීම"
+  },
+  "Before leaving the hospital, review your reports and next steps with your care team.": {
+    "ar": "قبل مغادرة المستشفى، راجع تقاريرك وخطواتك القادمة مع فريق الرعاية.",
+    "fr": "Avant de quitter l’hôpital, faites le point avec votre équipe sur vos comptes rendus et les prochaines étapes.",
+    "sw": "Kabla ya kuondoka hospitalini, pitia ripoti zako na hatua zinazofuata na timu yako.",
+    "si": "රෝහලෙන් පිටවීමට පෙර ඔබේ වාර්තා සහ ඉදිරි පියවර ගැන සත්කාර කණ්ඩායම සමඟ සාකච්ඡා කරන්න."
+  },
+  "Ask about your return trip and follow-up date.": {
+    "ar": "اسأل عن رحلة العودة وموعد المتابعة.",
+    "fr": "Renseignez-vous sur votre retour et la date du suivi.",
+    "sw": "Uliza kuhusu safari ya kurudi na tarehe ya ufuatiliaji.",
+    "si": "ආපසු ගමන සහ පසු විපරම් දිනය ගැන විමසන්න."
+  },
+  "Explain the discharge plan and answer your questions.": {
+    "ar": "نشرح خطة الخروج ونجيب عن أسئلتك.",
+    "fr": "Nous expliquons le plan de sortie et répondons à vos questions.",
+    "sw": "Tunaeleza mpango wa kuondoka na kujibu maswali yako.",
+    "si": "පිටවීමේ සැලැස්ම පැහැදිලි කර ඔබේ ප්‍රශ්නවලට පිළිතුරු දෙමු."
+  },
+  "Preview · Fictional stories": {
+    "ar": "معاينة · قصص خيالية",
+    "fr": "Aperçu · Récits fictifs",
+    "sw": "Onyesho · Hadithi za kubuni",
+    "si": "පෙරදසුන · මනඃකල්පිත කතා"
+  },
+  "Watch story": {
+    "ar": "شاهد القصة",
+    "fr": "Voir le témoignage",
+    "sw": "Tazama simulizi",
+    "si": "කතාව නරඹන්න"
+  },
+  "Next story": {
+    "ar": "القصة التالية",
+    "fr": "Témoignage suivant",
+    "sw": "Hadithi inayofuata",
+    "si": "ඊළඟ කතාව"
+  },
+  "Previous story": {
+    "ar": "القصة السابقة",
+    "fr": "Témoignage précédent",
+    "sw": "Hadithi iliyotangulia",
+    "si": "පෙර කතාව"
+  },
+  "All patient stories": {
+    "ar": "جميع قصص المرضى",
+    "fr": "Tous les témoignages",
+    "sw": "Hadithi zote za wagonjwa",
+    "si": "සියලු රෝගී කතා"
+  },
+  "Patient stories are coming soon.": {
+    "ar": "قصص المرضى قريبًا.",
+    "fr": "Les témoignages seront bientôt disponibles.",
+    "sw": "Hadithi za wagonjwa zitapatikana hivi karibuni.",
+    "si": "රෝගී කතා ළඟදීම පළ කෙරේ."
+  },
+  "The team explained every step. I never felt alone.": {
+    "ar": "شرح الفريق كل خطوة. لم أشعر بالوحدة قط.",
+    "fr": "L’équipe m’a expliqué chaque étape. Je ne me suis jamais sentie seule.",
+    "sw": "Timu ilieleza kila hatua. Sikuhisi upweke kamwe.",
+    "si": "කණ්ඩායම සෑම පියවරක්ම පැහැදිලි කළා. මට කිසි විටෙක තනිකමක් දැනුණේ නැහැ."
+  },
+  "From the first visit to follow-up, everything was clear.": {
+    "ar": "كان كل شيء واضحًا منذ الزيارة الأولى وحتى المتابعة.",
+    "fr": "Tout était clair, de la première visite au suivi.",
+    "sw": "Kila kitu kilikuwa wazi kuanzia ziara ya kwanza hadi ufuatiliaji.",
+    "si": "පළමු හමුවේ සිට පසු විපරම දක්වා සියල්ල පැහැදිලි වුණා."
+  },
+  "Caring doctors and nurses made the day special.": {
+    "ar": "جعل الأطباء والممرضون هذا اليوم مميزًا بعنايتهم.",
+    "fr": "L’attention des médecins et des infirmières a rendu cette journée spéciale.",
+    "sw": "Madaktari na wauguzi walinijali na kuifanya siku hiyo kuwa ya pekee.",
+    "si": "වෛද්‍යවරුන්ගේ සහ හෙද කාර්ය මණ්ඩලයේ සැලකිල්ල නිසා එදා විශේෂ දවසක් වුණා."
+  },
+  "My coordinator answered every question before I even landed.": {
+    "ar": "أجاب منسقي عن كل سؤال قبل وصولي.",
+    "fr": "Mon coordinateur a répondu à toutes mes questions avant même mon arrivée.",
+    "sw": "Mratibu wangu alijibu kila swali hata kabla sijatua.",
+    "si": "මම ගොඩබසින්නත් කලින් මගේ සම්බන්ධීකාරකවරයා සියලු ප්‍රශ්නවලට පිළිතුරු දුන්නා."
+  },
+  "They were ready the moment we arrived.": {
+    "ar": "كانوا مستعدين فور وصولنا.",
+    "fr": "Ils étaient prêts dès notre arrivée.",
+    "sw": "Walikuwa tayari tulipofika.",
+    "si": "අපි එන විටම ඔවුන් සූදානම් වී සිටියා."
+  },
+  "Cardiology": {
+    "ar": "أمراض القلب",
+    "fr": "Cardiologie",
+    "sw": "Magonjwa ya moyo",
+    "si": "හෘද රෝග"
+  },
+  "Gynaecology": {
+    "ar": "أمراض النساء",
+    "fr": "Gynécologie",
+    "sw": "Magonjwa ya wanawake",
+    "si": "නාරිවේදය"
+  },
+  "International patients": {
+    "ar": "المرضى الدوليون",
+    "fr": "Patients internationaux",
+    "sw": "Wagonjwa wa kimataifa",
+    "si": "විදේශීය රෝගීන්"
+  },
   "Care in Jaipur, for patients worldwide.": {
     "ar": "رعاية في جايبور للمرضى من كل أنحاء العالم.",
     "fr": "À Jaipur, des soins pour les patients du monde entier.",

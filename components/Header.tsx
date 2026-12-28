@@ -5,10 +5,11 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Ambulance, Building2, CalendarDays, ChevronDown, CircleHelp, ClipboardList, FileText, FlaskConical, Globe, HeartHandshake, HeartPulse,
-  House, HomeHeart, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Plane, Search, ShieldCheck, Stethoscope, Target, X, User,
+  House, HomeHeart, Pill, Info, LayoutGrid, Mail, MapPin, Newspaper, PlayCircle, Menu as MenuIcon, Phone, Plane, Search, ShieldCheck, Stethoscope, Target, X, User,
   type IconType,
 } from "@/components/icons";
 import { useSiteLanguage } from "./SiteLanguage";
+import HospitalEmail from "./HospitalEmail";
 import { useAuth } from "@/lib/auth";
 import { getDeptIcon } from "@/components/DeptIcon";
 import NabhSeal from "@/components/NabhSeal";
@@ -50,8 +51,9 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
     ]},
     { label: "Services", icon: ClipboardList, items: [
       { label: "All services", href: "/services", icon: LayoutGrid },
-      { label: "Home sample collection", href: "/services?collection=home", icon: House },
-      { label: "Home nursing", href: "/home-nursing", icon: HomeHeart },
+      { label: "Sample collection at home", href: "/services?collection=home", icon: House },
+      { label: "Nursing at home", href: "/home-nursing", icon: HomeHeart },
+      { label: "Pharmacy on door", href: "/contact#pharmacy", icon: Pill },
       { label: "Insurance partners", href: "/insurance", icon: ShieldCheck },
       { label: "Corporate partners", href: "/corporate-partners", icon: HeartHandshake },
       { label: "My reports", href: "/dashboard/documents", icon: FileText },
@@ -72,6 +74,8 @@ function buildMenus(depts: Dept[], services: ServiceItem[]): Menu[] {
       { label: "International overview", href: "/international", icon: Globe },
       { label: "Why choose Srishti", href: "/international#why", icon: ShieldCheck },
       { label: "International services", href: "/international#services", icon: ClipboardList },
+      { label: "Featured departments", href: "/international#departments", icon: Building2 },
+      { label: "Patient stories", href: "/international#stories", icon: PlayCircle },
       { label: "Your treatment journey", href: "/international#journey", icon: Plane },
       { label: "Explore Jaipur", href: "/international#jaipur", icon: Building2 },
       { label: "Airport distances & times", href: "/international#airports", icon: Plane },
@@ -104,7 +108,15 @@ function subscribeToLocation(notify: () => void) {
   return () => window.removeEventListener("popstate", notify);
 }
 
-export default function Header({ departments, services }: { departments: Dept[]; services: ServiceItem[] }) {
+type HeaderProps = { departments: Dept[]; services: ServiceItem[] };
+
+export default function Header(props: HeaderProps) {
+  const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
+  if (pathname === "/international") return null;
+  return <SiteHeader {...props} pathname={pathname} />;
+}
+
+function SiteHeader({ departments, services, pathname }: HeaderProps & { pathname: string }) {
   const { tr, locale } = useSiteLanguage();
   const MENUS = useMemo(() => buildMenus(departments, services), [departments, services]);
   const { user, logout, loading } = useAuth();
@@ -113,8 +125,6 @@ export default function Header({ departments, services }: { departments: Dept[];
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
 
-  // Current page, used to mark the active menu and link
-  const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
   const search = useSyncExternalStore(subscribeToLocation, () => window.location.search, () => "");
   const hasType = new URLSearchParams(search).has("type");
   const activeIdx = MENUS.findIndex(m => MENU_MATCH[m.label]?.(pathname, hasType));
@@ -195,6 +205,9 @@ export default function Header({ departments, services }: { departments: Dept[];
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <div className="me-3 hidden lg:flex">
+            <HospitalEmail className="text-sm font-medium text-navy-700" />
+          </div>
           <a
             href={`tel:${EMERGENCY.tel}`}
             aria-label={`${EMERGENCY.label}: call ${EMERGENCY.display}`}
@@ -269,6 +282,7 @@ export default function Header({ departments, services }: { departments: Dept[];
               </ul>
             </details>
           ))}
+          <HospitalEmail className="mt-4 text-sm font-medium text-navy-700" />
           <div className="mt-4 flex flex-wrap items-center gap-3 md:hidden">
             {authButtons}
           </div>

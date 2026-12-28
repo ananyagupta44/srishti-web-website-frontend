@@ -1,5 +1,6 @@
 
 import { SITE } from "@/lib/site";
+import HospitalEmail from "@/components/HospitalEmail";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
@@ -401,6 +402,7 @@ export default function AboutPage() {
                 <Phone size={18} />
                 Patient helpline {HELPLINE.display}
               </a>
+              <HospitalEmail className="underline" />
 
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Srishti Hospital ${ADDRESS}`)}`}

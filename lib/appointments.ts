@@ -1,6 +1,7 @@
 import { api, listOf, MOCK_AUTH } from "./api";
 
 export interface Appointment {
+  patientId?: number | string; patientName?: string;
   id: number | string; kind: "DOCTOR" | "TEST" | "TREATMENT"; status: string; title: string;
   start?: string; end?: string; reason?: string; address?: string; cancellationReason?: string;
 }
@@ -14,6 +15,7 @@ function toAppointment(r: Record<string, any>): Appointment {
   const kind = KIND[type] ?? (r.doctorId ? "DOCTOR" : "TEST");
   return {
     id: r.id, kind, status: String(r.status ?? "CONFIRMED").toUpperCase(),
+    patientId: r.patientId, patientName: r.patientName,
     title: (kind === "DOCTOR" ? r.doctorName ?? r.serviceName : r.serviceName ?? r.doctorName) ?? "Appointment",
     start: r.startAt ?? r.preferredAt, end: r.endAt, reason: r.reason || undefined,
     address: r.collectionAddress || undefined, cancellationReason: r.cancellationReason || undefined,

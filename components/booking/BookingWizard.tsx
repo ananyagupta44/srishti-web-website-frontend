@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Building2, Check, FlaskConical, HeartPulse, House, Lock, Phone, Stethoscope, type IconType } from "@/components/icons";
 import DoctorAvatar from "@/components/DoctorAvatar";
+import AppBanner from "@/components/AppBanner";
 import Ticket from "./Ticket";
 import ServicePicker from "./ServicePicker";
 import { useAuth } from "@/lib/auth";
+import FamilyMembers, { useFamily } from "@/components/FamilyMembers";
 import { api, ApiError } from "@/lib/api";
 import { fmtDay, fmtTime, fmtWeekday, istDate, istTime } from "@/lib/format";
 import { getAvailability, type DaySlots } from "@/lib/slots";
@@ -81,13 +83,12 @@ export default function BookingWizard({ departments, doctors, initialService = n
   const [doctorId, setDoctorId] = useState(doc0 ? String(doc0.id) : "");
   const [service, setService] = useState<ServiceItem | null>(svc0 ?? null);
   const [testTab, setTestTab] = useState<"TEST" | "PACKAGE">(svc0?.type === "PACKAGE" ? "PACKAGE" : "TEST");
-  const [date, setDate] = useState(init.date ?? "");
-  const [time, setTime] = useState(init.time ?? "");
+  const [pickedDate, setDate] = useState(init.date ?? "");
+  const [pickedTime, setTime] = useState(init.time ?? "");
   const [mode, setMode] = useState<"hospital" | "home">("hospital");
   const [address, setAddress] = useState("");
   const [reason, setReason] = useState("");
-  const [days, setDays] = useState<DaySlots[] | null>(null);
-  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [availability, setAvailability] = useState<{ key: string; days: DaySlots[] }>();
   const [slotKey, setSlotKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -97,32 +98,35 @@ export default function BookingWizard({ departments, doctors, initialService = n
   const doctor = doctors.find(d => String(d.id) === doctorId);
   const isPkg = service?.type === "PACKAGE";
   const home = type === "TEST" && mode === "home" && !isPkg; // packages include scans, so no home collection
-  // The API wants a serviceId when booking a doctor: use a consultation service from the doctor's department
+  const [recipient, setRecipient] = useState<"self" | number | null>("self");
+  const forFamily = !isPkg && recipient !== "self";
+  const family = useFamily(isPatient && forFamily ? uid : undefined);
+  const member = forFamily ? family.members?.find(m => m.id === recipient) : undefined;
+  const patient = forFamily ? member?.name : user?.name;
+  const needsPatient = forFamily && !member;
   const doctorUserId = doctor?.userId;
 
-  // Load this doctor's slots (needs a patient login)
-useEffect(() => {
-  if (type !== "DOCTOR" || doctorUserId == null || uid == null || !isPatient) { setDays(null); return; }
-  let off = false;
-  setLoadingSlots(true);
-  getAvailability(doctorUserId)
-    .then(r => { if (!off) setDays(r); })
-    .catch(() => { if (!off) setDays([]); })
-    .finally(() => { if (!off) setLoadingSlots(false); });
-  return () => { off = true; };
-}, [type, doctorUserId, uid, isPatient, slotKey]);
+  // A response belongs to one doctor, signed-in account and refresh attempt.
+  const requestKey = type === "DOCTOR" && doctorUserId != null && uid != null && isPatient
+    ? JSON.stringify([doctorUserId, uid, slotKey]) : "";
+  const days = availability?.key === requestKey ? availability.days : null;
+  const selectedDay = days?.find(day => day.date === pickedDate);
+  const date = days && !selectedDay?.slots.length ? "" : pickedDate;
+  const time = days && !selectedDay?.slots.includes(pickedTime) ? "" : pickedTime;
 
-  // Drop a prefilled date/time that is not actually available
   useEffect(() => {
-    if (!days) return;
-    const day = days.find(d => d.date === date);
-    if (date && !day?.slots.length) { setDate(""); setTime(""); }
-    else if (time && !day?.slots.includes(time)) setTime("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days]);
+    if (!requestKey || doctorUserId == null) return;
+    let active = true;
+    getAvailability(doctorUserId).catch(() => []).then(days => {
+      if (active) setAvailability({ key: requestKey, days });
+    });
+    return () => { active = false; };
+  }, [requestKey, doctorUserId]);
 
   function pickType(k: Kind) {
-    if (k !== type) { setDoctorId(""); setService(null); setDate(""); setTime(""); setDays(null); }
+    if (k !== type) {
+      setDoctorId(""); setService(null); setDate(""); setTime(""); setRecipient("self");
+    }
     setType(k); setStep(1);
   }
 
@@ -141,6 +145,7 @@ useEffect(() => {
   const loginHref = `/login?next=${encodeURIComponent(`/appointments/new?${qs}`)}`;
 
   async function submit() {
+    if (busy || !isPatient || needsPatient) return;
     setError(""); setBusy(true);
     try {
       if (isPkg && service) {
@@ -157,15 +162,15 @@ useEffect(() => {
         : new Date(`${date}T${time}:00+05:30`).toISOString();
       if (!preferredAt) { setError("Please choose a time again."); setStep(2); return; }
 
-      // Field names follow the API spec. collectionType "HOME" and the non-doctor type values are guesses.
       const res = await api<{ startAt?: string } | null>("/appointments", { method: "POST", body: JSON.stringify({
-  doctorId: type === "DOCTOR" ? Number(doctorUserId) : undefined,
-  serviceId: type !== "DOCTOR" ? Number(service?.id) : undefined,
-  type, preferredAt, patientTimeZone: "Asia/Kolkata",
-  reason: reason.trim() || undefined,
-  collectionType: type === "TEST" ? (home ? "HOME" : "HOSPITAL") : undefined,
-  collectionAddress: home ? address.trim() : undefined,
-}) });
+        patientId: member?.id,
+        doctorId: type === "DOCTOR" ? Number(doctorUserId) : undefined,
+        serviceId: type !== "DOCTOR" ? Number(service?.id) : undefined,
+        type, preferredAt, patientTimeZone: "Asia/Kolkata",
+        reason: reason.trim() || undefined,
+        collectionType: type === "TEST" ? (home ? "HOME" : "HOSPITAL") : undefined,
+        collectionAddress: home ? address.trim() : undefined,
+      }) });
       setDone({ start: res?.startAt ?? preferredAt });
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && type === "DOCTOR") {
@@ -174,7 +179,7 @@ useEffect(() => {
       } else if (e instanceof ApiError && e.status === 401) {
         setError("Your session has expired. Please log in again.");
       } else if (e instanceof ApiError && e.status === 403) {
-        setError("Booking is only available to patient accounts.");
+        setError(forFamily ? "This profile is unavailable. Check your family members before booking again." : "Booking is only available to patient accounts.");
       } else {
         const field = e instanceof ApiError && e.fields ? Object.values(e.fields)[0] : "";
         setError(field || (e instanceof ApiError ? e.message : "We couldn't complete this. Please try again."));
@@ -201,7 +206,6 @@ useEffect(() => {
   ][step];
 
   const visibleDoctors = doctors.filter(d => !dept || String(d.departmentId) === dept);
-  const selectedDay = days?.find(d => d.date === date);
   const skeleton = (
     <div role="status" className="flex gap-3" aria-label="Checking available times">
       {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-[112px] w-[88px] animate-pulse rounded-xl bg-white/10" />)}
@@ -218,6 +222,7 @@ useEffect(() => {
           {done ? (
             <div role="status" className="animate-rise">
               <h1 className="font-display text-6xl font-bold leading-none md:text-7xl">{done.enquiry ? "Enquiry sent." : "Request sent."}</h1>
+              {!done.enquiry && <p className="mt-4 text-lg">Patient · {patient}</p>}
               <p className="mt-5 max-w-lg text-lg text-white/80">
                 {done.enquiry
                   ? "Our reception team will contact you to arrange your health package."
@@ -317,7 +322,7 @@ useEffect(() => {
     : authLoading ? skeleton
     : !user ? <LoginBox href={loginHref} title="Log in to see available times" text="Open slots are shown to patients who are logged in. Your choices are saved, so you will come straight back here." />
     : !isPatient ? <p className="text-white/80">Booking is available to patient accounts.</p>
-    : loadingSlots || !days ? skeleton
+    : !days ? skeleton
     : !days.some(d => d.slots.length) ? (
       <div className="rounded-2xl border border-white/20 bg-white/5 p-6">
         <p className="font-display text-3xl font-bold">No open slots in the next 10 days</p>
@@ -378,6 +383,21 @@ useEffect(() => {
                 {/* STEP 4: confirm */}
                 {step === 3 && (
                   <>
+                    {isPatient && !isPkg && (
+                      <fieldset disabled={busy} className="mb-6 min-w-0 space-y-4">
+                        <legend className="mb-3 font-display text-2xl">Who is this appointment for?</legend>
+                        <div className="flex flex-wrap gap-3">
+                          <button type="button" aria-pressed={!forFamily} onClick={() => setRecipient("self")} className={chip(!forFamily)}>
+                            Myself · {user.name}
+                          </button>
+                          <button type="button" aria-pressed={forFamily} onClick={() => { if (!forFamily) setRecipient(null); }} className={chip(forFamily)}>
+                            Someone else
+                          </button>
+                        </div>
+                        {forFamily && <FamilyMembers key={uid} family={family}
+                          picker={{ selected: typeof recipient === "number" ? recipient : null, select: setRecipient }} />}
+                      </fieldset>
+                    )}
                     <label className="block">
                       <span className="mb-1 block text-sm font-semibold">{type === "DOCTOR" ? "What would you like to discuss? (optional)" : "Anything we should know? (optional)"}</span>
                       <textarea rows={4} value={reason} onChange={e => setReason(e.target.value)} maxLength={500} className={input}
@@ -391,7 +411,7 @@ useEffect(() => {
                     {error && <p role="alert" className="mt-5 rounded-xl bg-red-100 p-3 text-sm font-medium text-red-800">{error}</p>}
 
                     {authLoading ? null : user ? (
-                      <button onClick={submit} disabled={busy || !isPatient}
+                      <button onClick={submit} disabled={busy || !isPatient || needsPatient}
                         className="mt-6 inline-flex items-center gap-2 rounded-full bg-lilac-500 px-9 py-4 text-lg font-semibold text-navy-900 transition hover:bg-lilac-200 disabled:opacity-60">
                         {busy ? "Sending…" : isPkg ? "Send enquiry" : "Send request"} {!busy && <ArrowRight size={20} aria-hidden="true" />}
                       </button>
@@ -403,7 +423,7 @@ useEffect(() => {
                 )}
               </div>
 
-              <div className="mt-10 flex items-center gap-4">
+              <div className="mt-10 flex items-center gap-4 empty:hidden">
                 {step > 0 && (
                   <button onClick={() => setStep(step - 1)} className="inline-flex items-center gap-2 font-medium text-white/80 hover:text-white">
                     <ArrowLeft size={18} aria-hidden="true" /> Back
@@ -418,9 +438,10 @@ useEffect(() => {
               </div>
             </>
           )}
+          <AppBanner variant="appointment" />
         </div>
 
-        <Ticket rows={rows} patient={user?.name} sent={!!done} stamp={done?.enquiry ? "Enquiry sent" : "Requested"} />
+        <Ticket rows={rows} patient={needsPatient ? "Select a patient" : patient} sent={!!done} stamp={done?.enquiry ? "Enquiry sent" : "Requested"} />
       </div>
     </section>
   );

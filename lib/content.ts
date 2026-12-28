@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { BASE, listOf, MOCK_AUTH } from "./api";
 
 // Keep the sample articles and stories isolated to explicit preview mode.
@@ -62,7 +63,7 @@ const BLOGS: Blog[] = [
   {
     slug: "your-first-pregnancy-scans-explained", title: "Your first pregnancy scans, explained", category: "Women's health",
     excerpt: "What each scan checks, when it usually happens, and how to prepare.",
-    image: "/departments/gynaecology.jpg", author: "Srishti Hospital team", date: "2026-10-08", readMins: 4,
+    image: "/about/super-deluxe.jpg", author: "Srishti Hospital team", date: "2026-10-08", readMins: 4,
     body: [
       "Scans are one of the ways your doctor keeps track of your pregnancy and your baby's growth.",
       "Your doctor will tell you which scans you need and when. Some are done early to confirm the pregnancy and due date, and others later to check the baby's growth and development.",
@@ -85,8 +86,8 @@ const BLOGS: Blog[] = [
 
 const STORIES: Story[] = [
   { id: "s1", name: "Meera S.", treatment: "Knee replacement", department: "Orthopaedics", quote: "The team explained every step. I never felt alone.", poster: "/about/general-ward.jpg", videoUrl: "/videos/patient-story-1.mp4", duration: "2:14" },
-  { id: "s2", name: "Imran A.", treatment: "Heart care", department: "Cardiology", quote: "From the first visit to follow-up, everything was clear.", poster: "/doctors/1.jpg", videoUrl: "/videos/patient-story-2.mp4", duration: "1:48" },
-  { id: "s3", name: "Sunita D.", treatment: "Maternity care", department: "Gynaecology", quote: "Caring doctors and nurses made the day special.", poster: "/departments/gynaecology.jpg", videoUrl: "/videos/patient-story-3.mp4", duration: "2:30" },
+  { id: "s2", name: "Imran A.", treatment: "Heart care", department: "Cardiology", quote: "From the first visit to follow-up, everything was clear.", poster: "/about/reception.jpg", videoUrl: "/videos/patient-story-2.mp4", duration: "1:48" },
+  { id: "s3", name: "Sunita D.", treatment: "Maternity care", department: "Gynaecology", quote: "Caring doctors and nurses made the day special.", poster: "/about/super-deluxe.jpg", videoUrl: "/videos/patient-story-3.mp4", duration: "2:30" },
   { id: "s4", name: "Joseph O.", treatment: "Surgery, travelled from abroad", department: "International patients", quote: "My coordinator answered every question before I even landed.", poster: "/about/suite-room.jpg", videoUrl: "/videos/patient-story-4.mp4", duration: "3:02" },
   { id: "s5", name: "Ramesh P.", treatment: "Emergency care", department: "Emergency", quote: "They were ready the moment we arrived.", poster: "/about/emergency.jpg", videoUrl: "/videos/patient-story-5.mp4", duration: "1:36" },
 ];
@@ -141,8 +142,26 @@ export async function getBlogs(): Promise<Blog[]> {
   return (await published<PublishedBlog>("/blogs")).filter(b => b.active && b.slug && b.imageUrl).map(article);
 }
 
+// Demo data is scoped to the redesigned pages. An empty live homepage stays empty.
+export const blogIndex = cache(async function blogIndex() {
+  const blogs = await getBlogs();
+  const sample = preview || (process.env.NODE_ENV === "development" && !blogs.length);
+  return { blogs: sample ? BLOGS : blogs, sample };
+});
+
+export async function storyIndex() {
+  const stories = await getStories();
+  if (preview || (process.env.NODE_ENV === "development" && !stories.length)) {
+    return { stories: STORIES.map(s => ({ ...s, videoUrl: "", duration: "" })), sample: true };
+  }
+  return { stories, sample: false };
+}
+
 export async function getBlog(slug: string): Promise<Blog | undefined> {
-  if (preview) return BLOGS.find(b => b.slug === slug);
+  if (preview || (process.env.NODE_ENV === "development" && BLOGS.some(b => b.slug === slug))) {
+    const { blogs, sample } = await blogIndex();
+    if (sample) return blogs.find(b => b.slug === slug);
+  }
   const blog = await readPublic<PublishedBlog>("/blogs/" + encodeURIComponent(slug));
   return blog?.active && blog.imageUrl ? article(blog) : undefined;
 }

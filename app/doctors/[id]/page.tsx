@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, Award, Briefcase, CalendarClock, CircleCheck, ExternalLink, FileText, GraduationCap, Play } from "lucide-react";
-import DoctorAvatar from "@/components/DoctorAvatar";
+import { ArrowLeft, Award, Briefcase, CalendarDays, CircleCheck, Languages, MapPin, Phone, ExternalLink, FileText, GraduationCap, Play } from "lucide-react";
+import DoctorPortrait from "@/components/DoctorPortrait";
+import { SITE } from "@/lib/site";
 import DoctorBooking from "@/components/DoctorBooking";
 import DoctorAccordion, { type Section } from "@/components/DoctorAccordion";
-import { getDoctor} from "@/lib/data";
+import { getDoctor } from "@/lib/data";
 
 export const instant = false;
 
@@ -22,19 +23,21 @@ export default async function DoctorPage({ params }: Props) {
   const d = await getDoctor(id);
   if (!d) notFound();
 
-  const highlights = d.highlights?.length ? d.highlights : [
-    d.experienceYears != null && `${d.experienceYears}+ years of clinical experience`,
-    d.qualification,
-    d.departmentName && `Part of our ${d.departmentName} department`,
-  ].filter(Boolean) as string[];
+  const specialties = d.specializations?.flatMap(value => value.split(",").map(item => item.trim()).filter(Boolean)) ?? [];
+  const facts = [
+    { icon: GraduationCap, label: "Qualifications", value: d.qualification },
+    { icon: Briefcase, label: "Experience", value: d.experienceYears == null ? "" : d.experienceYears + " years" },
+    { icon: Languages, label: "Languages", value: d.languages?.join(", ") },
+    { icon: CalendarDays, label: "Consultation days", value: d.availableDays?.join(", ") },
+  ].filter(fact => fact.value);
 
   const linkCls = "flex items-start gap-3 rounded-xl p-3 text-ink/85 hover:bg-lilac-50";
   const sections = [
-    d.specializations?.length && {
+    specialties.length > 1 && {
       id: "spec", title: "Specialisation and expertise",
       content: (
-        <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {d.specializations.map(s => (
+        <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          {specialties.map(s => (
             <li key={s} className="flex items-start gap-3 text-ink/85">
               <CircleCheck size={20} strokeWidth={1.6} className="mt-0.5 shrink-0 text-lilac-600" aria-hidden="true" />{s}
             </li>
@@ -94,69 +97,53 @@ export default async function DoctorPage({ params }: Props) {
   ].filter(Boolean) as Section[];
 
   return (
-    <>
-      {/* Header band */}
-      <section className="bg-lilac-50">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 pt-8 lg:grid-cols-[1fr_440px] lg:items-start">
-          <div className="pb-10 lg:pb-16">
-            <Link href="/doctors" aria-label="Back to all doctors" className="inline-flex rounded-full p-2 text-navy-700 hover:bg-white">
-              <ArrowLeft size={26} strokeWidth={2} aria-hidden="true" />
-            </Link>
-
-            <div className="mt-2 flex flex-col gap-8 sm:flex-row sm:items-center">
-              <div className="relative h-[220px] w-[220px] shrink-0">
-                <span aria-hidden="true" className="absolute inset-0 rounded-full border border-dashed border-navy-700/30" />
-                <span aria-hidden="true" className="absolute inset-3 rounded-full bg-lilac-500" />
-                <div className="absolute inset-0 flex items-center justify-center"><DoctorAvatar name={d.name} image={d.image} size={170} /></div>
+    <div className="bg-[#f6f9fc] pb-16">
+      <div className="mx-auto max-w-7xl px-4 lg:px-7 md:max-[1380px]:pr-20">
+        <Link href="/doctors" className="my-6 inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:underline">
+          <ArrowLeft size={17} aria-hidden /> All doctors
+        </Link>
+        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(340px,36%)]">
+          <article className="min-w-0 space-y-6">
+            <header className="overflow-hidden rounded-[2rem] bg-white shadow-sm ring-1 ring-navy-900/10">
+              <div className="relative isolate grid items-end bg-linear-to-br from-[#d9f1fa] via-[#e6edff] to-lilac-50 sm:grid-cols-[38%_1fr]">
+                <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+                  <span className="absolute -bottom-40 -left-20 size-[26rem] rounded-full border-[50px] border-white/40" />
+                  <span className="absolute -top-32 right-0 size-60 rounded-full border border-white/80" />
+                </div>
+                <DoctorPortrait doctor={d} className="mx-auto mt-5 aspect-[4/5] w-44 rounded-t-full sm:w-full sm:max-w-[300px] sm:self-end" />
+                <div className="self-center px-6 py-7 text-center sm:text-start lg:px-7 lg:py-12">
+                  {d.departmentName && <p className="text-xs font-semibold uppercase tracking-[.13em] text-navy-700">{d.departmentName}</p>}
+                  <h1 className="mt-3 font-display text-4xl font-medium leading-[1.08] text-navy-900 md:text-5xl xl:text-[3.45rem]">{d.name}</h1>
+                  {d.designation && <p className="mt-4 text-lg text-ink/75">{d.designation.replace(/,\s*/g, ", ")}</p>}
+                </div>
               </div>
-
-              <div className="min-w-0">
-                <h1 className="font-display text-5xl font-bold leading-none text-navy-700 md:text-6xl">{d.name}</h1>
-                {d.designation && <p className="mt-3 text-xl text-ink/80">{d.designation}</p>}
-                {d.qualification && (
-                  <p className="mt-3 flex items-start gap-2 text-ink/80">
-                    <GraduationCap size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-lilac-600" aria-hidden="true" />{d.qualification}
-                  </p>
-                )}
-                {d.experienceYears != null && (
-                  <p className="mt-2 flex items-center gap-2 text-ink/80">
-                    <Briefcase size={20} strokeWidth={1.7} className="shrink-0 text-lilac-600" aria-hidden="true" />Experience: {d.experienceYears}+ years
-                  </p>
-                )}
-
-              </div>
-            </div>
-          </div>
-
-          <div className="relative z-10 pb-8 lg:-mb-44 lg:pb-0 lg:pt-4">
+              {facts.length > 0 && <dl className="grid gap-5 p-6 sm:grid-cols-[1.5fr_1fr] sm:p-8">
+                {facts.map(({ icon: Icon, label, value }) => <div key={label} className="flex gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lilac-50 text-navy-700"><Icon size={21} aria-hidden /></span>
+                  <div><dt className="text-sm text-ink/65">{label}</dt><dd className="mt-1 font-medium text-navy-900">{value}</dd></div>
+                </div>)}
+              </dl>}
+            </header>
+            {(d.about || d.highlights?.length) && <section className="rounded-3xl bg-white p-6 ring-1 ring-navy-700/10 sm:p-8">
+              <h2 className="font-display text-3xl text-navy-900">About {d.name}</h2>
+              {d.about && <p className="mt-4 whitespace-pre-line leading-relaxed text-ink/80">{d.about}</p>}
+              {d.highlights?.map(h => <p key={h} className="mt-3 flex gap-2"><CircleCheck className="mt-1 shrink-0 text-navy-700" size={16} />{h}</p>)}
+            </section>}
+            {sections.length > 0 && <DoctorAccordion sections={sections} />}
+          </article>
+          <aside className="min-w-0 space-y-6 lg:sticky lg:top-36">
             <DoctorBooking doctorId={d.id} userId={d.userId} departmentId={d.departmentId} />
-          </div>
+            <section className="rounded-2xl border border-navy-700/10 bg-white p-6">
+              <h2 className="flex items-center gap-2 font-display text-xl font-medium text-navy-900"><MapPin size={20} /> Srishti Hospital, Jaipur</h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink/70">{SITE.address}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm font-medium text-navy-700">
+                <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Get directions</a>
+                <a href={"tel:" + SITE.contactTel} className="inline-flex items-center gap-2 hover:underline"><Phone size={16} /> {SITE.contactNumber}</a>
+              </div>
+            </section>
+          </aside>
         </div>
-      </section>
-
-      {/* About */}
-      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-14 lg:grid-cols-[1fr_440px]">
-        <div>
-          <h2 className="font-display text-4xl font-bold text-navy-700">About {d.name}</h2>
-          {highlights.length > 0 && (
-            <ul className="mt-6 grid divide-y divide-navy-700/15 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {highlights.slice(0, 3).map(h => (
-                <li key={h} className="py-3 font-semibold text-navy-700 sm:px-5 sm:first:pl-0">{h}</li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-6 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-ink/80">
-            {d.about || `${d.name} sees patients by appointment. Choose a slot and our reception team will confirm it.`}
-          </p>
-        </div>
-      </section>
-
-      {/* Collapsible sections */}
-      {sections.length > 0 && (
-        <section className="bg-lilac-50 py-12">
-          <div className="mx-auto max-w-7xl px-4"><DoctorAccordion sections={sections} /></div>
-        </section>
-      )}
-    </>
+      </div>
+    </div>
   );
 }

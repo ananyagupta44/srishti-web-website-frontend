@@ -20,7 +20,7 @@ function PlayIcon({ size = 28 }: { size?: number }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z" /></svg>;
 }
 
-function VideoDialog({ story, onClose }: { story: Story; onClose: () => void }) {
+export function VideoDialog({ story, onClose }: { story: Story; onClose: () => void }) {
   const [failed, setFailed] = useState(false);
   const yt = youtubeId(story.videoUrl);
 

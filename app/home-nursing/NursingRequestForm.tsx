@@ -236,8 +236,6 @@ export default function NursingRequestForm({
           .
         </p>
 
-        <AppBanner variant="bookDone" className="mt-6 text-left" />
-
         <button
           onClick={() => {
             setSent(null);
@@ -253,6 +251,7 @@ export default function NursingRequestForm({
         >
           Send another request
         </button>
+        <AppBanner variant="bookDone" />
       </div>
     );
   }
@@ -274,8 +273,6 @@ export default function NursingRequestForm({
       </div>
 
       <div className="p-7 md:p-9">
-        <AppBanner variant="booking" className="mb-6" />
-
         {/* Service Selector */}
         <label className="mb-4 block">
           <span className="mb-1.5 block text-sm font-semibold text-navy-700">
@@ -435,8 +432,9 @@ export default function NursingRequestForm({
         </button>
 
         <p className="mt-3 text-center text-xs text-ink/60">
-          Your contact details are taken automatically from your signed-in profile.
+          This sends a request using your profile details. Our team will confirm your visit.
         </p>
+        <AppBanner variant="booking" />
       </div>
     </form>
   );

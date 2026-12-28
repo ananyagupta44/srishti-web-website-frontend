@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, Icons } from "@/components/AuthShell";
 import { CalendarDays, Clock, HomeHeart, Stethoscope } from "@/components/icons";
 import { api, ApiError } from "@/lib/api";
 import { useAuth, type User } from "@/lib/auth";
+import FamilyMembers, { genders, lastBirthDate, useFamily } from "@/components/FamilyMembers";
+import { pretty } from "@/lib/admin";
 
 interface Appointment {
   id: number;
+  patientId?: number;
+  patientName?: string;
   doctorId: number | null;
   doctorName: string | null;
   serviceId: number | null;
@@ -72,7 +76,10 @@ export default function ProfileForm() {
   const { user, updateUser } = useAuth();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
-  const [errs, setErrs] = useState<{ name?: string; email?: string }>({});
+  const [dateOfBirth, setBirthDate] = useState(user?.dateOfBirth ?? "");
+  const [gender, setGender] = useState(user?.gender ?? "");
+  const family = useFamily(user?.role === "PATIENT" ? user.id : undefined);
+  const [errs, setErrs] = useState<{ name?: string; email?: string; dateOfBirth?: string; gender?: string }>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -84,63 +91,56 @@ export default function ProfileForm() {
   const [tab, setTab] = useState<"upcoming" | "past" | "nursing">("upcoming");
   const [cancellingId, setCancellingId] = useState<number | null>(null);
 
-  const loadBookings = useCallback(async () => {
-    if (!user) return;
+  const [refresh, setRefresh] = useState(0);
+  function loadBookings() {
     setLoadingBookings(true);
     setBookingsError("");
-
-    try {
-      const [apptRes, nursingRes] = await Promise.allSettled([
-        user.role === "DOCTOR"
-          ? api<Appointment[]>("/appointments/doctor/my")
-          : api<Appointment[]>("/appointments/my"),
-        api<HomeNursingRequest[]>("/home-nursing-requests/my"),
-      ]);
-
-      if (apptRes.status === "fulfilled" && Array.isArray(apptRes.value)) {
-        const sorted = [...apptRes.value].sort(
-          (a, b) =>
-            new Date(b.startAt || b.preferredAt).getTime() -
-            new Date(a.startAt || a.preferredAt).getTime()
-        );
-        setAppointments(sorted);
-      } else if (apptRes.status === "rejected") {
-        setBookingsError("Unable to load some appointment records right now.");
-      }
-
-      if (nursingRes.status === "fulfilled" && Array.isArray(nursingRes.value)) {
-        setNursingRequests(nursingRes.value);
-      }
-    } finally {
-      setLoadingBookings(false);
-    }
-  }, [user]);
+    setRefresh(r => r + 1);
+  }
 
   useEffect(() => {
-    loadBookings();
-  }, [loadBookings]);
+    if (!user) return;
+    let active = true;
+    Promise.allSettled([
+      api<Appointment[]>(user.role === "DOCTOR" ? "/appointments/doctor/my" : "/appointments/my"),
+      api<HomeNursingRequest[]>("/home-nursing-requests/my"),
+    ]).then(([apptRes, nursingRes]) => {
+      if (!active) return;
+      if (apptRes.status === "fulfilled" && Array.isArray(apptRes.value)) {
+        setAppointments([...apptRes.value].sort((a, b) =>
+          new Date(b.startAt || b.preferredAt).getTime() - new Date(a.startAt || a.preferredAt).getTime()
+        ));
+      } else {
+        setAppointments([]);
+        setBookingsError("Unable to load some appointment records right now.");
+      }
+      setNursingRequests(nursingRes.status === "fulfilled" && Array.isArray(nursingRes.value) ? nursingRes.value : []);
+      setLoadingBookings(false);
+    });
+    return () => { active = false; };
+  }, [user, refresh]);
 
   if (!user) return null;
 
-  const dirty = name.trim() !== user.name || email.trim() !== user.email;
+  const dirty = name.trim() !== user.name || email.trim() !== (user.email ?? "") ||
+    dateOfBirth !== (user.dateOfBirth ?? "") || gender !== (user.gender ?? "");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
     const v: typeof errs = {};
     if (name.trim().length < 2) v.name = "Enter your full name.";
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) v.email = "Enter a valid email address.";
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) v.email = "Enter a valid email address.";
+    if (dateOfBirth && dateOfBirth > lastBirthDate()) v.dateOfBirth = "Use a date before today.";
     setErrs(v);
     setMsg(null);
     if (Object.keys(v).length) return;
 
     setBusy(true);
     try {
-      const res = await api<Partial<User> | null>("/users/me", {
-        method: "PUT",
-        body: JSON.stringify({ name: name.trim(), email: email.trim() }),
-      });
-      updateUser({ ...user, name: name.trim(), email: email.trim(), ...(res ?? {}) });
+      const profile = { name: name.trim(), email: email.trim() || null, dateOfBirth: dateOfBirth || null, gender: gender || null };
+      const res = await api<Partial<User> | null>("/users/me", { method: "PUT", body: JSON.stringify(profile) });
+      updateUser({ ...user, ...profile, ...res, email: res?.email ?? email.trim() });
       setMsg({ ok: true, text: "Your details were saved." });
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrs(err.fields);
@@ -222,7 +222,7 @@ export default function ProfileForm() {
             error={errs.name}
           />
           <Field
-            label="Email"
+            label="Email (optional)"
             type="email"
             icon={Icons.mail}
             autoComplete="email"
@@ -230,6 +230,19 @@ export default function ProfileForm() {
             onChange={(e) => setEmail(e.target.value)}
             error={errs.email}
           />
+          <label className="mb-4 block text-sm text-navy-900">Date of birth (optional)
+            <input type="date" max={lastBirthDate()} value={dateOfBirth} onChange={e => setBirthDate(e.target.value)}
+              className="mt-1 block w-full min-w-0 rounded-xl border border-navy-700/20 px-3 py-3" />
+            {errs.dateOfBirth && <span role="alert" className="text-red-700">{errs.dateOfBirth}</span>}
+          </label>
+          <label className="mb-4 block text-sm text-navy-900">Gender (optional)
+            <select value={gender} onChange={e => setGender(e.target.value)}
+              className="mt-1 block w-full rounded-xl border border-navy-700/20 bg-white px-3 py-3">
+              <option value="">Prefer not to say</option>
+              {genders.map(v => <option key={v} value={v}>{pretty(v)}</option>)}
+            </select>
+            {errs.gender && <span role="alert" className="text-red-700">{errs.gender}</span>}
+          </label>
           <Field
             label="Mobile number"
             icon={Icons.phone}
@@ -444,6 +457,7 @@ export default function ProfileForm() {
                         <h3 className="mt-1.5 font-display text-2xl font-bold text-navy-700">
                           {title}
                         </h3>
+                        {appt.patientName && <p className="mt-1 font-medium text-navy-900">Patient · {appt.patientName}</p>}
                         {appt.type === "DOCTOR" && appt.serviceName && (
                           <p className="text-xs font-medium text-ink/70">
                             {appt.serviceName}
@@ -509,6 +523,11 @@ export default function ProfileForm() {
           )}
         </section>
       </div>
+      {user.role === "PATIENT" && (
+        <div id="family" className="mt-8 scroll-mt-36">
+          <FamilyMembers key={user.id} family={family} onChange={loadBookings} />
+        </div>
+      )}
     </>
   );
 }
