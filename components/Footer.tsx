@@ -17,6 +17,7 @@ const ABOUT = [
   ["About us", "/about"], ["Employee Corner", "/employees"], ["Contact us", "/contact"],
   ["Corporate partners", "/corporate-partners"], ["Health blog", "/blogs"],
   ["International services", "/international"], ["FAQs", "/faq"],
+  ["Privacy policy", "/privacy-policy"],
 ];
 
 const heading = "font-display text-2xl font-bold text-navy-700";
@@ -77,7 +78,10 @@ export default function Footer({ departments }: { departments: Dept[] }) {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-5 md:flex-row">
           <p className="font-display text-2xl font-bold">Srishti Hospital</p>
           <p className="text-xs text-white/70">Copyright © 2026 Srishti Hospital. All rights reserved.</p>
-          <Link href="/faq" className="text-sm hover:underline">{tr("FAQs")}</Link>
+          <span className="flex flex-wrap items-center justify-center gap-4 text-sm">
+            <Link href="/faq" className="hover:underline">{tr("FAQs")}</Link>
+            <Link href="/privacy-policy" className="hover:underline">{tr("Privacy policy")}</Link>
+          </span>
         </div>
       </div>
       <ScrollTop />
