@@ -25,6 +25,7 @@ export default function PrivacyPolicyPage() {
       title="Privacy Policy"
       intro={`This policy explains how ${LEGAL_CONTACT.hospitalName} (“we”, “us”, “the Hospital”) handles personal information when you use our website, patient accounts, and mobile application.`}
       effectiveDate={LEGAL_EFFECTIVE_DATE}
+      sibling={{ href: "/terms-and-conditions", label: "Terms and Conditions" }}
     >
       <LegalSection id="scope" title="1. Scope">
         <p>This policy applies to personal information processed through:</p>
@@ -133,6 +134,12 @@ export default function PrivacyPolicyPage() {
       <LegalSection id="rights" title="7. Your rights">
         <p>
           Subject to applicable law, you may access or update your profile in the app or dashboard, request correction, disable push notifications, and contact us about processing or grievances. Email {mail(LEGAL_CONTACT.email)} or call {tel(`+91 ${LEGAL_CONTACT.phone}`, LEGAL_CONTACT.phoneTel)}. We may verify your identity before changing account access.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="delete-account" title="7a. Deleting your account">
+        <p>
+          Patients can delete their account in the mobile app under Profile → Delete account, or on the website under Dashboard → Profile → Delete account. After deletion you cannot sign in with the same mobile number or email; use a different number and email to create a new account. Hospital treatment records may still be retained as required by law even though your digital access ends.
         </p>
       </LegalSection>
 

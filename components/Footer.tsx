@@ -18,6 +18,7 @@ const ABOUT = [
   ["Corporate partners", "/corporate-partners"], ["Health blog", "/blogs"],
   ["International services", "/international"], ["FAQs", "/faq"],
   ["Privacy policy", "/privacy-policy"],
+  ["Terms and conditions", "/terms-and-conditions"],
 ];
 
 const heading = "font-display text-2xl font-bold text-navy-700";
@@ -81,6 +82,7 @@ export default function Footer({ departments }: { departments: Dept[] }) {
           <span className="flex flex-wrap items-center justify-center gap-4 text-sm">
             <Link href="/faq" className="hover:underline">{tr("FAQs")}</Link>
             <Link href="/privacy-policy" className="hover:underline">{tr("Privacy policy")}</Link>
+            <Link href="/terms-and-conditions" className="hover:underline">{tr("Terms and conditions")}</Link>
           </span>
         </div>
       </div>

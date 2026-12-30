@@ -2,7 +2,7 @@
 import ResourceManager, { type Config } from "@/components/admin/ResourceManager";
 import { pretty, useOptions } from "@/lib/admin";
 
-interface U { id: number; name: string; email?: string; phone: string; role: string; departmentId?: number | null; departmentName?: string | null; active: boolean }
+interface U { id: number; name: string; email?: string; phone: string; role: string; departmentId?: number | null; departmentName?: string | null; active: boolean; deletedAt?: string | null; deletedBy?: string | null }
 const ROLES = ["DOCTOR", "RECEPTION", "PATIENT", "ADMIN"].map(v => ({ value: v, label: pretty(v) }));
 
 export default function Page() {
@@ -17,8 +17,9 @@ export default function Page() {
     columns: [
       { label: "Name", cell: r => r.name }, { label: "Mobile", cell: r => r.phone }, { label: "Role", cell: r => pretty(r.role) },
       { label: "Department", cell: r => pretty(r.departmentName) || "—" },
+      { label: "Status", cell: r => (r.active ? "Active" : r.deletedAt ? `Deleted (${r.deletedBy ?? "—"})` : "Inactive") },
     ],
-    view: r => <p>Email · {r.email || "None"}</p>,
+    view: r => <p>Email · {r.email || "None"}{r.deletedAt ? ` · Deleted ${new Date(r.deletedAt).toLocaleDateString()}` : ""}</p>,
     fields: [
       { key: "name", label: "Full name", required: true },
       { key: "phone", label: "Mobile number", type: "tel", required: true, hint: "With country code, for example +919876543210. They log in with this." },

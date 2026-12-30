@@ -112,6 +112,10 @@ export default function OtpFlow({ mode }: { mode: "login" | "register" }) {
     try {
       const res = await checkPhone(phone);
       const action = res.action ?? (res.isExistingUser ? "LOGIN" : "SIGNUP");
+      if (action === "ACCOUNT_DELETED") {
+        setError(res.message ?? "This account was deleted. Use a different mobile number and email.");
+        return;
+      }
       if (action === "LOGIN") {
         await requestLoginOtp(phone);
         setFlow("LOGIN"); setStep("otp"); setCooldown(RESEND_SECONDS);

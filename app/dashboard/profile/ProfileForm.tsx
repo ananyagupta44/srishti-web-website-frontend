@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Field, Icons } from "@/components/AuthShell";
 import { CalendarDays, Clock, HomeHeart, Stethoscope } from "@/components/icons";
 import { api, ApiError } from "@/lib/api";
@@ -73,7 +74,8 @@ function formatDateOnly(dateStr: string) {
 }
 
 export default function ProfileForm() {
-  const { user, updateUser } = useAuth();
+  const router = useRouter();
+  const { user, updateUser, logout } = useAuth();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [dateOfBirth, setBirthDate] = useState(user?.dateOfBirth ?? "");
@@ -90,6 +92,9 @@ export default function ProfileForm() {
   const [bookingsError, setBookingsError] = useState("");
   const [tab, setTab] = useState<"upcoming" | "past" | "nursing">("upcoming");
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteMsg, setDeleteMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [refresh, setRefresh] = useState(0);
   function loadBookings() {
@@ -523,6 +528,56 @@ export default function ProfileForm() {
           )}
         </section>
       </div>
+      {user.role === "PATIENT" && (
+        <section id="delete-account" className="mt-8 scroll-mt-36 rounded-3xl border border-red-200 bg-red-50/60 p-6 ring-1 ring-red-200/50">
+          <h2 className="font-display text-2xl font-semibold text-navy-700">Delete account</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink/80">
+            Permanently delete your patient account. You will lose access to the website and app. We may keep
+            treatment records as required by law. This mobile number and email cannot be used to register again.
+          </p>
+          {deleteMsg && (
+            <p className={`mt-3 text-sm ${deleteMsg.ok ? "text-emerald-800" : "text-red-800"}`}>{deleteMsg.text}</p>
+          )}
+          {!deleteOpen ? (
+            <button
+              type="button"
+              className="mt-4 rounded-full border border-red-400 bg-white px-5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+              onClick={() => { setDeleteOpen(true); setDeleteMsg(null); }}
+            >
+              Delete my account
+            </button>
+          ) : (
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={deleteBusy}
+                className="rounded-full bg-red-700 px-5 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+                onClick={() => void (async () => {
+                  setDeleteBusy(true);
+                  setDeleteMsg(null);
+                  try {
+                    await api("/users/me", { method: "DELETE" });
+                    await logout();
+                    router.replace("/");
+                  } catch (err) {
+                    setDeleteMsg({
+                      ok: false,
+                      text: err instanceof ApiError ? err.message : "We could not delete your account. Try again or contact the hospital.",
+                    });
+                  } finally {
+                    setDeleteBusy(false);
+                  }
+                })()}
+              >
+                {deleteBusy ? "Deleting…" : "Yes, delete permanently"}
+              </button>
+              <button type="button" className="text-sm font-semibold text-navy-700 underline" onClick={() => setDeleteOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       {user.role === "PATIENT" && (
         <div id="family" className="mt-8 scroll-mt-36">
           <FamilyMembers key={user.id} family={family} onChange={loadBookings} />

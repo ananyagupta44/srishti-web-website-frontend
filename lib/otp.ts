@@ -4,7 +4,7 @@ import type { User } from "./auth";
 export interface AuthResponse {
   accessToken: string; tokenType: string; expiresInSeconds: number; userId: number; name: string; role: string;
 }
-export interface PhoneCheck { phone: string; isExistingUser?: boolean; action?: "LOGIN" | "SIGNUP"; message?: string }
+export interface PhoneCheck { phone: string; isExistingUser?: boolean; action?: "LOGIN" | "SIGNUP" | "ACCOUNT_DELETED"; message?: string }
 
 const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
 
